@@ -12,12 +12,47 @@ import com.termux.shared.termux.extrakeys.ExtraKeysView;
 /** The Sahra colour themes. All colours are derived from one accent colour. */
 public final class SahraTheme {
 
-    public static final String[] NAMES = {
-        "Mor", "Kırmızı", "Yeşil", "Mavi", "Turuncu", "Deve tüyü", "Dark Black", "Gri"};
-    public static final int[] ACCENTS = {
-        0xFF8E5CC6, 0xFFE53935, 0xFF43A047, 0xFF1E88E5, 0xFFFB8C00, 0xFFC19A6B, 0xFF616161, 0xFF9E9E9E};
-    private static final float[] SAT = {0.55f, 0.65f, 0.60f, 0.60f, 0.60f, 0.50f, 0f, 0f};
-    private static final float[] DARK = {1f, 1f, 1f, 1f, 1f, 1f, 0.35f, 0.8f};
+    // name, accent, saturation, darkness. The first eight are the original defaults.
+    private static final Object[][] T = {
+        {"Mor", 0xFF8E5CC6, 0.55f, 1f},
+        {"Kırmızı", 0xFFE53935, 0.65f, 1f},
+        {"Yeşil", 0xFF43A047, 0.60f, 1f},
+        {"Mavi", 0xFF1E88E5, 0.60f, 1f},
+        {"Turuncu", 0xFFFB8C00, 0.60f, 1f},
+        {"Deve tüyü", 0xFFC19A6B, 0.50f, 1f},
+        {"Dark Black", 0xFF616161, 0f, 0.35f},
+        {"Gri", 0xFF9E9E9E, 0f, 0.8f},
+        {"Altın", 0xFFD4AF37, 0.72f, 0.95f},
+        {"Gümüş", 0xFFB8C0CC, 0.10f, 0.9f},
+        {"Monet (sistem)", 0xFF6750A4, 0.45f, 1f},
+        {"Gece", 0xFF5C6BC0, 0.35f, 0.45f},
+        {"Okyanus", 0xFF00ACC1, 0.65f, 0.9f},
+        {"Zümrüt", 0xFF00C853, 0.70f, 0.85f},
+        {"Gül", 0xFFEC407A, 0.60f, 1f},
+        {"Lavanta", 0xFF9575CD, 0.38f, 1f},
+        {"Gün batımı", 0xFFFF7043, 0.65f, 1f},
+        {"Bakır", 0xFFB87333, 0.60f, 0.95f},
+        {"Bordo", 0xFF8E1B3A, 0.72f, 0.9f},
+        {"Orman", 0xFF2E7D32, 0.60f, 0.8f},
+        {"Buz", 0xFF4FC3F7, 0.32f, 1f},
+        {"Nane", 0xFF26A69A, 0.50f, 0.95f},
+        {"Mürekkep", 0xFF283593, 0.70f, 0.8f},
+        {"Kehribar", 0xFFFFB300, 0.70f, 0.95f},
+        {"Şeftali", 0xFFFF8A65, 0.42f, 1f},
+        {"Toprak", 0xFF8D6E63, 0.38f, 0.85f},
+        {"Siber", 0xFF76FF03, 0.80f, 0.7f},
+        {"Kuzey ışığı", 0xFF1DE9B6, 0.60f, 0.8f}};
+    private static final int MONET = 10;
+
+    public static final String[] NAMES = new String[T.length];
+    public static final int[] ACCENTS = new int[T.length];
+
+    static {
+        for (int i = 0; i < T.length; i++) {
+            NAMES[i] = (String) T[i][0];
+            ACCENTS[i] = (Integer) T[i][1];
+        }
+    }
 
     public static final int TEXT = 0xFFF3EEFA;
     public static final int MUTED = 0xFFB8AEC8;
@@ -42,24 +77,35 @@ public final class SahraTheme {
     }
 
     public static synchronized Palette get(Context c) {
-        if (sPalette == null) sPalette = build(index(c));
+        if (sPalette == null) sPalette = build(c, index(c));
         return sPalette;
     }
 
     public static synchronized void set(Context c, int index) {
         sIndex = index;
-        sPalette = build(index);
+        sPalette = build(c, index);
         SharedPreferences prefs = c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         prefs.edit().putInt("theme", index).apply();
     }
 
-    private static Palette build(int index) {
-        int accent = ACCENTS[index];
+    /** The accent for a theme. "Monet" follows the phone's wallpaper colours on Android 12+. */
+    public static int accentOf(Context c, int index) {
+        if (index == MONET && android.os.Build.VERSION.SDK_INT >= 31) {
+            try {
+                return c.getColor(android.R.color.system_accent1_500);
+            } catch (Exception ignored) {
+            }
+        }
+        return ACCENTS[index];
+    }
+
+    private static Palette build(Context c, int index) {
+        int accent = accentOf(c, index);
         float[] hsv = new float[3];
         Color.colorToHSV(accent, hsv);
         float h = hsv[0];
-        float s = SAT[index];
-        float d = DARK[index];
+        float s = (Float) T[index][2];
+        float d = (Float) T[index][3];
         Palette p = new Palette();
         p.top = Color.HSVToColor(new float[]{h, s, 0.24f * d});
         p.mid = Color.HSVToColor(new float[]{h, s, 0.08f * d});

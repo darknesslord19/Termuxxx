@@ -58,7 +58,8 @@ final class SahraAgent {
             last = m.end();
             String info = m.group(1).trim();
             String body = m.group(2);
-            if (info.equals("sahra-run")) blocks.add(new Block("run", "", body.trim()));
+            if (info.equals("sahra-memory")) blocks.add(new Block("memory", "", body.trim()));
+            else if (info.equals("sahra-run")) blocks.add(new Block("run", "", body.trim()));
             else if (info.startsWith("sahra-file")) blocks.add(new Block("file", info.substring(10).trim(), body));
             else blocks.add(new Block("code", info, body.replaceAll("\\n$", "")));
         }

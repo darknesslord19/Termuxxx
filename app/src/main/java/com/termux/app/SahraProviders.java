@@ -56,7 +56,7 @@ public final class SahraProviders {
     }
 
     static String systemPrompt(Context c) {
-        return agentOn(c) ? AGENT_PROMPT : SYSTEM_PROMPT;
+        return (agentOn(c) ? AGENT_PROMPT : SYSTEM_PROMPT) + SahraMemory.promptSuffix(c);
     }
 
     private static final String PREFS = "sahra_prefs";

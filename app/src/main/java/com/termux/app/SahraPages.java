@@ -58,6 +58,7 @@ public class SahraPages {
         else if (mPage.equals("projects")) showProjects();
         else if (mPage.equals("fonts")) showFonts();
         else if (mPage.equals("guide")) showGuide();
+        else if (mPage.equals("memory")) showMemory();
         else showSettings();
     }
 
@@ -457,6 +458,55 @@ public class SahraPages {
         toast("Kopyalandı");
     }
 
+    void showMemory() {
+        mPage = "memory";
+        LinearLayout list = begin("Kişilik ve hafıza");
+        list.addView(label("Kişilik"));
+        list.addView(muted("Sahra her konuşmada bunu okur. Adını, tarzını, seni nasıl tanıdığını yaz.", 12));
+        final EditText persona = field("Kişilik", SahraMemory.persona(mActivity), false);
+        persona.setSingleLine(false);
+        persona.setMinLines(6);
+        persona.setGravity(Gravity.TOP);
+        persona.setPadding(dp(12), dp(10), dp(12), dp(10));
+        persona.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        list.addView(persona, matchWrap(0, dp(6), 0, dp(6)));
+        LinearLayout pr = row();
+        pr.addView(smallBtn("Arkadaş (varsayılan)", false, () -> persona.setText(SahraMemory.DEFAULT_PERSONA)), matchWrap(0, 0, dp(6), 0));
+        pr.addView(smallBtn("Kısa ve ciddi", false, () -> persona.setText(
+            "Adın Sahra. Çok kısa, net ve teknik konuş. Süs ve sohbet yok, doğrudan çözüm ver.")), matchWrap(0, 0, 0, 0));
+        list.addView(pr);
+        list.addView(wideBtn("Kişiliği kaydet", true, () -> {
+            SahraMemory.setPersona(mActivity, persona.getText().toString());
+            toast("Kaydedildi");
+        }));
+
+        list.addView(label("Hafıza"));
+        list.addView(muted("Sahra öğrendiği kalıcı şeyleri buraya yazar (~/.sahra/memory.md). Sohbeti temizlesen de unutmaz. İstediğini silebilirsin.", 12));
+        final EditText add = field("Sahra'ya bir şey hatırlat…", "", false);
+        list.addView(add, matchWrap(0, dp(6), 0, dp(6)));
+        list.addView(wideBtn("Hatırla", false, () -> {
+            String t = add.getText().toString().trim();
+            if (t.isEmpty()) return;
+            SahraMemory.add(t);
+            showMemory();
+        }));
+        List<String> items = SahraMemory.list();
+        if (items.isEmpty()) list.addView(muted("Henüz bir şey hatırlamıyor.", 13));
+        for (int i = 0; i < items.size(); i++) {
+            final int idx = i;
+            list.addView(item("", items.get(i), "Sil", () -> {
+                SahraMemory.remove(idx);
+                showMemory();
+            }));
+        }
+        if (!items.isEmpty()) {
+            list.addView(wideBtn("Tüm hafızayı sil", false, () -> {
+                SahraMemory.clear();
+                showMemory();
+            }));
+        }
+    }
+
     void showSettings() {
         mPage = "settings";
         LinearLayout list = begin("Ayarlar");
@@ -469,7 +519,11 @@ public class SahraPages {
             LinearLayout r = row();
             for (int j = i; j < Math.min(i + 2, SahraTheme.NAMES.length); j++) {
                 final int idx = j;
-                TextView t = text((idx == cur ? "● " : "") + SahraTheme.NAMES[idx], 14, SahraTheme.TEXT);
+                android.text.SpannableString sp = new android.text.SpannableString("● " + (idx == cur ? "✓ " : "") + SahraTheme.NAMES[idx]);
+                sp.setSpan(new android.text.style.ForegroundColorSpan(SahraTheme.accentOf(mActivity, idx)), 0, 1, 0);
+                TextView t = text("", 14, SahraTheme.TEXT);
+                t.setText(sp);
+                t.setSingleLine(true);
                 t.setGravity(Gravity.CENTER);
                 t.setBackground(idx == cur ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
                 t.setOnClickListener(v -> {
@@ -483,6 +537,14 @@ public class SahraPages {
             themes.addView(r);
         }
         list.addView(themes);
+
+        list.addView(label("Sahra'nın karakteri"));
+        list.addView(item("Kişilik ve hafıza", SahraMemory.list().size() + " şey hatırlıyor · kişiliği sen yazarsın", "Aç", this::showMemory));
+        final boolean vr = SahraUi.voiceReply(mActivity);
+        list.addView(item("Sesli yanıt", vr ? "Açık · Sahra cevaplarını sesli okur" : "Kapalı · Mikrofon düğmesi her zaman çalışır", vr ? "Kapat" : "Aç", () -> {
+            mUi.setVoiceReply(!vr);
+            showSettings();
+        }));
 
         list.addView(label("Terminal"));
         list.addView(item("Ekstra tuşlar", "ESC, CTRL, ALT, oklar, HOME, END, PGUP, PGDN", "Aç / Kapat", () -> {
@@ -950,7 +1012,7 @@ public class SahraPages {
         LinearLayout h = row();
         LinearLayout names = new LinearLayout(mActivity);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.addView(bold(title, 15));
+        if (!title.isEmpty()) names.addView(bold(title, 15));
         names.addView(muted(desc, 12));
         h.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (action != null) {

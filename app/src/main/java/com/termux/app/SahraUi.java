@@ -169,6 +169,14 @@ public class SahraUi {
             (TextView) mActivity.findViewById(R.id.nav_files)};
 
         setupClicks();
+        setIcon(R.id.btn_theme, R.drawable.ic_palette);
+        setIcon(R.id.btn_refresh, R.drawable.ic_refresh);
+        setIcon(R.id.chat_mic, R.drawable.ic_mic);
+        setIcon(R.id.ide_mic, R.drawable.ic_mic);
+        mPills.add((TextView) mActivity.findViewById(R.id.chat_mic));
+        mPills.add((TextView) mActivity.findViewById(R.id.ide_mic));
+        click(R.id.chat_mic, () -> startVoice(true));
+        click(R.id.ide_mic, () -> startVoice(false));
 
         File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
         mDir = home.isDirectory() ? home : mActivity.getFilesDir();
@@ -350,6 +358,77 @@ public class SahraUi {
             String path = mDir.getAbsolutePath().replace("'", "'\\''");
             if (writeToSession("cd '" + path + "'\r")) showTab(TAB_IDE);
         });
+    }
+
+    private void setIcon(int id, int drawable) {
+        TextView t = (TextView) mActivity.findViewById(id);
+        android.graphics.drawable.Drawable d = mActivity.getDrawable(drawable).mutate();
+        d.setTint(SahraTheme.TEXT);
+        t.setText("");
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(d, null, null, null);
+    }
+
+    // ---------------------------------------------------------------- voice
+
+    private static final int REQ_VOICE_CHAT = 7711;
+    private static final int REQ_VOICE_CMD = 7712;
+    private android.speech.tts.TextToSpeech mTts;
+    private boolean mTtsReady;
+
+    /** Opens the phone's speech recogniser (Turkish). The result fills the chat (and sends) or the command box. */
+    private void startVoice(boolean chat) {
+        try {
+            android.content.Intent i = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, chat ? "Sahra'ya söyle" : "Komutu söyle");
+            mActivity.startActivityForResult(i, chat ? REQ_VOICE_CHAT : REQ_VOICE_CMD);
+        } catch (Exception e) {
+            toast("Ses tanıma yok. Google uygulamasını yükle veya güncelle");
+        }
+    }
+
+    boolean onVoiceResult(int req, int result, android.content.Intent data) {
+        if (req != REQ_VOICE_CHAT && req != REQ_VOICE_CMD) return false;
+        if (result != android.app.Activity.RESULT_OK || data == null) return true;
+        List<String> r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+        if (r == null || r.isEmpty()) return true;
+        String said = r.get(0);
+        if (req == REQ_VOICE_CHAT) {
+            mChatInput.setText(said);
+            mChatInput.setSelection(said.length());
+            sendChat();
+        } else {
+            mIdeCommand.setText(said.toLowerCase(Locale.ROOT));
+            mIdeCommand.setSelection(mIdeCommand.getText().length());
+        }
+        return true;
+    }
+
+    static boolean voiceReply(Context c) {
+        return c.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).getBoolean("voice_reply", false);
+    }
+
+    void setVoiceReply(boolean on) {
+        mActivity.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).edit().putBoolean("voice_reply", on).apply();
+        if (!on && mTts != null) mTts.stop();
+    }
+
+    /** Reads an answer aloud when "Sesli yanıt" is on. */
+    private void speak(final String text) {
+        if (!voiceReply(mActivity)) return;
+        final String clean = text.replaceAll("[`*#_>]", " ");
+        if (mTts == null) {
+            mTts = new android.speech.tts.TextToSpeech(mActivity.getApplicationContext(), status -> {
+                mTtsReady = status == android.speech.tts.TextToSpeech.SUCCESS;
+                if (mTtsReady) {
+                    mTts.setLanguage(new Locale("tr", "TR"));
+                    mTts.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "sahra");
+                }
+            });
+        } else if (mTtsReady) {
+            mTts.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "sahra");
+        }
     }
 
     private void click(int id, Runnable r) {
@@ -616,12 +695,20 @@ public class SahraUi {
                 final SahraAgent.Parsed parsed = SahraAgent.parse(answer);
                 runOnUiAndWait(() -> {
                     if (parsed.prose.isEmpty()) removeBubble(pending[0]);
-                    else pending[0].setText(parsed.prose);
+                    else {
+                        pending[0].setText(parsed.prose);
+                        speak(parsed.prose);
+                    }
                 });
                 StringBuilder results = new StringBuilder();
                 boolean acted = false;
                 for (final SahraAgent.Block b : parsed.blocks) {
-                    if (b.kind.equals("code")) {
+                    if (b.kind.equals("memory")) {
+                        final List<String> added = SahraMemory.add(b.body);
+                        if (!added.isEmpty()) {
+                            runOnUiAndWait(() -> addResultCard("🧠 Hatırladım: " + android.text.TextUtils.join("; ", added)));
+                        }
+                    } else if (b.kind.equals("code")) {
                         runOnUiAndWait(() -> addCodeCard(b.arg, b.body, true));
                     } else if (!agent) {
                         runOnUiAndWait(() -> addCodeCard("sh", b.body, true));
