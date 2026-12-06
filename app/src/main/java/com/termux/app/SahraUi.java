@@ -181,11 +181,14 @@ public class SahraUi {
         setIconLabel(R.id.projects_button, R.drawable.ic_folder, "Projeler");
         setIconLabel(R.id.failsafe_session_button, R.drawable.ic_shield, "Güvenli oturum (failsafe)");
         setIcon(R.id.chat_mic, R.drawable.ic_mic);
-        setIcon(R.id.ide_mic, R.drawable.ic_mic);
         mPills.add((TextView) mActivity.findViewById(R.id.chat_mic));
-        mPills.add((TextView) mActivity.findViewById(R.id.ide_mic));
+        mPills.add((TextView) mActivity.findViewById(R.id.chat_voice));
         click(R.id.chat_mic, () -> startVoice(true));
-        click(R.id.ide_mic, () -> startVoice(false));
+        click(R.id.chat_voice, () -> {
+            setVoiceReply(!voiceReply(mActivity));
+            toast(voiceReply(mActivity) ? "Sesli yanıt açık" : "Sesli yanıt kapalı");
+        });
+        updateVoiceIcon();
 
         File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
         mDir = home.isDirectory() ? home : mActivity.getFilesDir();
@@ -436,12 +439,33 @@ public class SahraUi {
     void setVoiceReply(boolean on) {
         mActivity.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).edit().putBoolean("voice_reply", on).apply();
         if (!on && mTts != null) mTts.stop();
+        updateVoiceIcon();
+    }
+
+    private void updateVoiceIcon() {
+        setIcon(R.id.chat_voice, voiceReply(mActivity) ? R.drawable.ic_volume_on : R.drawable.ic_volume_off);
+    }
+
+    /** Keeps only what is worth hearing: no code, links, paths or symbols. */
+    private static String speakable(String text) {
+        String t = text.replaceAll("(?s)```.*?```", " ")
+            .replaceAll("`[^`]*`", " ")
+            .replaceAll("https?://\\S+", " ")
+            .replaceAll("(?<=\\s|^)[~/.][\\w./~-]*/[\\w./~-]*", " ")
+            .replaceAll("[*#_>|\\[\\]{}<>=+\\\\^~$&@%↳▶✦●]", " ")
+            .replaceAll("\\s+", " ").trim();
+        if (t.length() > 700) {
+            int cut = t.lastIndexOf('.', 700);
+            t = t.substring(0, cut > 200 ? cut + 1 : 700);
+        }
+        return t;
     }
 
     /** Reads an answer aloud when "Sesli yanıt" is on. */
     private void speak(final String text) {
         if (!voiceReply(mActivity)) return;
-        final String clean = text.replaceAll("[`*#_>]", " ");
+        final String clean = speakable(text);
+        if (clean.isEmpty()) return;
         if (mTts == null) {
             mTts = new android.speech.tts.TextToSpeech(mActivity.getApplicationContext(), status -> {
                 mTtsReady = status == android.speech.tts.TextToSpeech.SUCCESS;
@@ -720,7 +744,6 @@ public class SahraUi {
                     if (parsed.prose.isEmpty()) removeBubble(pending[0]);
                     else {
                         pending[0].setText(parsed.prose);
-                        speak(parsed.prose);
                     }
                 });
                 StringBuilder results = new StringBuilder();
@@ -754,7 +777,11 @@ public class SahraUi {
                         });
                     }
                 }
-                if (!acted) break;
+                if (!acted) {
+                    final String last = parsed.prose;
+                    mActivity.runOnUiThread(() -> speak(last));
+                    break;
+                }
                 mHistory.add(new String[]{"user", "[Sahra sonuçları]\n" + results.toString().trim()});
             }
         } finally {
