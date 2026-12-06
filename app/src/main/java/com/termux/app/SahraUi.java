@@ -92,8 +92,8 @@ public class SahraUi {
     private int mThemeIndex;
     private Palette mPal;
     private boolean mFullscreen;
-    private float mChatSp = 16f;
-    private float mFilesSp = 18f;
+    private float mChatSp = 14f;
+    private float mFilesSp = 15f;
 
     private View mRoot;
     private View mHeader;
@@ -187,14 +187,14 @@ public class SahraUi {
             TextView t = new TextView(mActivity);
             t.setText(k[0]);
             t.setTextColor(0xFFF3EEFA);
-            t.setTextSize(17f);
+            t.setTextSize(14f);
             t.setGravity(Gravity.CENTER);
             t.setClickable(true);
             t.setFocusable(true);
-            t.setPadding(dp(18), 0, dp(18), 0);
+            t.setPadding(dp(14), 0, dp(14), 0);
             t.setOnClickListener(v -> writeToSession(k[1]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
-            lp.setMargins(dp(4), 0, dp(4), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
+            lp.setMargins(dp(3), 0, dp(3), 0);
             keys.addView(t, lp);
             mPills.add(t);
         }
@@ -285,7 +285,7 @@ public class SahraUi {
 
     private void updateNav() {
         for (int i = 0; i < mNavButtons.length; i++) {
-            mNavButtons[i].setBackground(i == mTab ? accent(28) : shape(mPal.surface, mPal.border, 28));
+            mNavButtons[i].setBackground(i == mTab ? accent(14) : shape(mPal.surface, mPal.border, 14));
         }
     }
 
@@ -339,7 +339,7 @@ public class SahraUi {
         t.setText(text);
         t.setTextColor(0xFFF3EEFA);
         t.setTextSize(mChatSp);
-        t.setPadding(dp(16), dp(12), dp(16), dp(12));
+        t.setPadding(dp(14), dp(10), dp(14), dp(10));
         t.setTag(Boolean.valueOf(user));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -369,7 +369,7 @@ public class SahraUi {
 
     private void styleBubble(TextView t) {
         boolean user = Boolean.TRUE.equals(t.getTag());
-        t.setBackground(user ? accent(18) : shape(withAlpha(mPal.surface, 170), mPal.border, 18));
+        t.setBackground(user ? accent(14) : shape(withAlpha(mPal.surface, 170), mPal.border, 14));
     }
 
     private void sendChat() {
@@ -503,6 +503,10 @@ public class SahraUi {
         mFiles.clear();
         if (list == null) {
             toast("Klasör okunamadı");
+            String path = dir.getAbsolutePath();
+            if (path.startsWith("/storage") || path.startsWith("/sdcard")) {
+                mActivity.requestStoragePermission(false);
+            }
         } else {
             List<File> sorted = new ArrayList<>(Arrays.asList(list));
             Collections.sort(sorted, (a, b) -> {
@@ -533,7 +537,7 @@ public class SahraUi {
                 outer.setPadding(0, dp(4), 0, dp(4));
                 inner = new LinearLayout(getContext());
                 inner.setOrientation(LinearLayout.VERTICAL);
-                inner.setPadding(dp(16), dp(12), dp(16), dp(12));
+                inner.setPadding(dp(14), dp(10), dp(14), dp(10));
                 name = new TextView(getContext());
                 name.setTextColor(0xFFF3EEFA);
                 name.setSingleLine(true);
@@ -554,10 +558,10 @@ public class SahraUi {
             File f = getItem(position);
             name.setTextSize(mFilesSp);
             meta.setTextSize(Math.max(10f, mFilesSp - 5f));
-            name.setText((f.isDirectory() ? "📁 " : "📄 ") + f.getName());
+            name.setText((f.isDirectory() ? "▸ " : "") + f.getName());
             String date = mFormat.format(new Date(f.lastModified()));
             meta.setText(f.isDirectory() ? date : date + "  " + Formatter.formatShortFileSize(getContext(), f.length()));
-            inner.setBackground(shape(withAlpha(mPal.surface, 150), 0, 14));
+            inner.setBackground(shape(withAlpha(mPal.surface, 150), 0, 10));
             return outer;
         }
     }
@@ -603,11 +607,11 @@ public class SahraUi {
         Window w = mActivity.getWindow();
         w.setStatusBarColor(mPal.status);
         w.setNavigationBarColor(mPal.bottom);
-        for (TextView t : mPills) t.setBackground(shape(mPal.surface, mPal.border, 22));
-        for (TextView t : mAccentButtons) t.setBackground(accent(22));
-        for (EditText e : mInputs) e.setBackground(shape(mPal.mid, mPal.border, 18));
-        mNav.setBackground(shape(withAlpha(mPal.surface, 140), mPal.border, 34));
-        mTerminalCard.setBackground(shape(Color.BLACK, mPal.border, 20));
+        for (TextView t : mPills) t.setBackground(shape(mPal.surface, mPal.border, 12));
+        for (TextView t : mAccentButtons) t.setBackground(accent(12));
+        for (EditText e : mInputs) e.setBackground(shape(mPal.mid, mPal.border, 12));
+        mNav.setBackground(shape(withAlpha(mPal.surface, 140), mPal.border, 18));
+        mTerminalCard.setBackground(shape(Color.BLACK, mPal.border, 14));
         for (TextView b : mBubbles) styleBubble(b);
         if (mFileAdapter != null) mFileAdapter.notifyDataSetChanged();
         updateNav();
@@ -619,7 +623,7 @@ public class SahraUi {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
         g.setCornerRadius(dp(radiusDp));
-        if (stroke != 0) g.setStroke(dp(1.5f), stroke);
+        if (stroke != 0) g.setStroke(dp(1f), stroke);
         return g;
     }
 
@@ -627,7 +631,7 @@ public class SahraUi {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{mPal.accL, mPal.accR});
         g.setCornerRadius(dp(radiusDp));
-        g.setStroke(dp(1.5f), mPal.accStroke);
+        g.setStroke(dp(1f), mPal.accStroke);
         return g;
     }
 

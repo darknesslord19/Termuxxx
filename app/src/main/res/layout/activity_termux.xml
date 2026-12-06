@@ -32,8 +32,8 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="12dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="8dp">
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp">
 
                 <TextView
                     android:id="@+id/sahra_title"
@@ -42,19 +42,19 @@
                     android:layout_weight="1"
                     android:singleLine="true"
                     android:textColor="@color/sahra_text"
-                    android:textSize="32sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_theme"
                     android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                     android:text="◐" />
@@ -62,13 +62,13 @@
                 <TextView
                     android:id="@+id/btn_font_minus"
                     android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                     android:text="A−" />
@@ -76,13 +76,13 @@
                 <TextView
                     android:id="@+id/btn_font_plus"
                     android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                     android:text="A+" />
@@ -90,13 +90,13 @@
                 <TextView
                     android:id="@+id/btn_refresh"
                     android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                     android:text="↻" />
@@ -125,13 +125,13 @@
                         <TextView
                             android:id="@+id/ide_add"
                             android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                             android:text="+" />
@@ -139,13 +139,13 @@
                         <TextView
                             android:id="@+id/ide_close"
                             android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                             android:text="✕" />
@@ -153,13 +153,13 @@
                         <TextView
                             android:id="@+id/ide_full"
                             android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                             android:text="⛶" />
@@ -263,7 +263,7 @@
                         <EditText
                             android:id="@+id/ide_command"
                             android:layout_width="0dp"
-                            android:layout_height="52dp"
+                            android:layout_height="42dp"
                             android:layout_weight="1"
                             android:hint="Komut yaz..."
                             android:inputType="textNoSuggestions"
@@ -273,18 +273,18 @@
                             android:fontFamily="monospace"
                             android:textColor="@color/sahra_text"
                             android:textColorHint="#80FFFFFF"
-                            android:textSize="17sp" />
+                            android:textSize="15sp" />
 
                         <TextView
                 android:id="@+id/ide_send"
                 android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="42dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="Gönder" />
@@ -340,7 +340,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:minHeight="52dp"
+                            android:minHeight="42dp"
                             android:maxLines="4"
                             android:hint="Sahra'ya sor..."
                             android:inputType="textMultiLine|textCapSentences"
@@ -348,18 +348,18 @@
                             android:fontFamily="monospace"
                             android:textColor="@color/sahra_text"
                             android:textColorHint="#80FFFFFF"
-                            android:textSize="17sp" />
+                            android:textSize="15sp" />
 
                         <TextView
                 android:id="@+id/chat_send"
                 android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="42dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="Sor" />
@@ -368,13 +368,13 @@
                     <TextView
                 android:id="@+id/chat_clear"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:minWidth="52dp"
+                android:layout_height="38dp"
+                android:minWidth="44dp"
                 android:layout_marginStart="12dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="16sp"
+                android:textSize="13sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:layout_marginTop="8dp"
@@ -404,13 +404,13 @@
                             <TextView
                 android:id="@+id/files_home"
                 android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="42dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="20sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="⌂ Ev" />
@@ -418,13 +418,13 @@
                             <TextView
                 android:id="@+id/files_up"
                 android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="42dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="20sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="↑ Üst" />
@@ -432,13 +432,13 @@
                             <TextView
                 android:id="@+id/files_phone"
                 android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="42dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="20sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="Telefon" />
@@ -446,13 +446,13 @@
                             <TextView
                 android:id="@+id/files_open_terminal"
                 android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:minWidth="52dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="42dp"
+                android:minWidth="44dp"
+                android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="12dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="20sp"
+                android:textSize="15sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="Burada terminal aç" />
@@ -479,12 +479,12 @@
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="8dp"
                 android:orientation="horizontal"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <TextView
                     android:id="@+id/nav_sahra"
                     android:layout_width="0dp"
-                    android:layout_height="58dp"
+                    android:layout_height="46dp"
                     android:layout_weight="1"
                     android:layout_margin="3dp"
                     android:gravity="center"
@@ -492,12 +492,12 @@
                     android:focusable="true"
                     android:text="✦ Sahra"
                     android:textColor="@color/sahra_text"
-                    android:textSize="19sp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/nav_ide"
                     android:layout_width="0dp"
-                    android:layout_height="58dp"
+                    android:layout_height="46dp"
                     android:layout_weight="1"
                     android:layout_margin="3dp"
                     android:gravity="center"
@@ -505,12 +505,12 @@
                     android:focusable="true"
                     android:text="&gt;_ IDE"
                     android:textColor="@color/sahra_text"
-                    android:textSize="19sp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/nav_files"
                     android:layout_width="0dp"
-                    android:layout_height="58dp"
+                    android:layout_height="46dp"
                     android:layout_weight="1"
                     android:layout_margin="3dp"
                     android:gravity="center"
@@ -518,7 +518,7 @@
                     android:focusable="true"
                     android:text="▣ Dosyalar"
                     android:textColor="@color/sahra_text"
-                    android:textSize="19sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
         </LinearLayout>
 
