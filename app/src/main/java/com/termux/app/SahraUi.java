@@ -329,6 +329,7 @@ public class SahraUi {
         click(R.id.chat_provider, this::showProviderPicker);
         click(R.id.chat_connections, () -> mPages.showConnections());
         click(R.id.chat_clear, () -> {
+            mStop = true;
             mHistory.clear();
             mChatMessages.removeAllViews();
             mBubbles.clear();
@@ -547,7 +548,12 @@ public class SahraUi {
 
     private void sendChat() {
         String text = mChatInput.getText().toString().trim();
-        if (text.isEmpty() || mWaiting) return;
+        if (mWaiting) {
+            mStop = true;
+            toast("Durduruluyor…");
+            return;
+        }
+        if (text.isEmpty()) return;
         String act = SahraProviders.active(mActivity);
         if (act.startsWith("cli:")) {
             SahraProviders.Cli cli = SahraProviders.cli(act.substring(4));
@@ -572,29 +578,182 @@ public class SahraUi {
         mChatInput.setText("");
         addBubble(text, true);
         mHistory.add(new String[]{"user", text});
-        addBubble("…", false);
-        final TextView pending = mBubbles.get(mBubbles.size() - 1);
-        final List<String[]> snapshot = new ArrayList<>(mHistory);
         mWaiting = true;
-        new Thread(() -> {
-            String answer;
-            boolean ok = true;
-            try {
-                answer = SahraProviders.chat(mActivity, p, snapshot);
-            } catch (Exception e) {
-                ok = false;
-                answer = "⚠ " + e.getMessage();
+        mStop = false;
+        setSendLabel("Dur");
+        new Thread(() -> runAgent(p)).start();
+    }
+
+    private volatile boolean mStop;
+
+    private void setSendLabel(String s) {
+        View v = mActivity.findViewById(R.id.chat_send);
+        if (v instanceof TextView) ((TextView) v).setText(s);
+    }
+
+    private static final int MAX_STEPS = 8;
+
+    /** Asks the model, runs the blocks it returns, feeds the results back, repeats. Runs off the UI thread. */
+    private void runAgent(final SahraProviders.Provider p) {
+        boolean agent = SahraProviders.agentOn(mActivity);
+        try {
+            for (int step = 0; step < MAX_STEPS && !mStop; step++) {
+                final TextView[] pending = new TextView[1];
+                runOnUiAndWait(() -> {
+                    addBubble("…", false);
+                    pending[0] = mBubbles.get(mBubbles.size() - 1);
+                });
+                String answer;
+                try {
+                    answer = SahraProviders.chat(mActivity, p, new ArrayList<>(mHistory));
+                } catch (Exception e) {
+                    final String err = "⚠ " + e.getMessage();
+                    mActivity.runOnUiThread(() -> pending[0].setText(err));
+                    if (step == 0 && !mHistory.isEmpty()) mHistory.remove(mHistory.size() - 1);
+                    return;
+                }
+                mHistory.add(new String[]{"model", answer});
+                final SahraAgent.Parsed parsed = SahraAgent.parse(answer);
+                runOnUiAndWait(() -> {
+                    if (parsed.prose.isEmpty()) removeBubble(pending[0]);
+                    else pending[0].setText(parsed.prose);
+                });
+                StringBuilder results = new StringBuilder();
+                boolean acted = false;
+                for (final SahraAgent.Block b : parsed.blocks) {
+                    if (b.kind.equals("code")) {
+                        runOnUiAndWait(() -> addCodeCard(b.arg, b.body, true));
+                    } else if (!agent) {
+                        runOnUiAndWait(() -> addCodeCard("sh", b.body, true));
+                    } else if (b.kind.equals("run")) {
+                        if (mStop) break;
+                        acted = true;
+                        runOnUiAndWait(() -> addCodeCard("▶ komut", b.body, false));
+                        String out = SahraAgent.run(mActivity, b.body);
+                        results.append("$ ").append(b.body).append("\n").append(out).append("\n\n");
+                        final String shown = out;
+                        runOnUiAndWait(() -> addResultCard(shown));
+                    } else if (b.kind.equals("file")) {
+                        if (mStop) break;
+                        acted = true;
+                        String st = SahraAgent.writeFile(b.arg, b.body);
+                        results.append("sahra-file ").append(b.arg).append(": ").append(st).append("\n\n");
+                        runOnUiAndWait(() -> {
+                            addCodeCard("dosya " + b.arg, b.body, false);
+                            addResultCard(st);
+                        });
+                    }
+                }
+                if (!acted) break;
+                mHistory.add(new String[]{"user", "[Sahra sonuçları]\n" + results.toString().trim()});
             }
-            final String finalAnswer = answer;
-            final boolean finalOk = ok;
+        } finally {
             mActivity.runOnUiThread(() -> {
                 mWaiting = false;
-                pending.setText(finalAnswer);
-                if (finalOk) mHistory.add(new String[]{"model", finalAnswer});
-                else if (!mHistory.isEmpty()) mHistory.remove(mHistory.size() - 1);
+                setSendLabel("Sor");
                 mChatScroll.post(() -> mChatScroll.fullScroll(View.FOCUS_DOWN));
             });
-        }).start();
+        }
+    }
+
+    private void runOnUiAndWait(Runnable r) {
+        final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+        mActivity.runOnUiThread(() -> {
+            try {
+                r.run();
+            } finally {
+                l.countDown();
+            }
+        });
+        try {
+            l.await();
+        } catch (InterruptedException ignored) {
+        }
+    }
+
+    private void removeBubble(TextView t) {
+        mChatMessages.removeView(t);
+        mBubbles.remove(t);
+    }
+
+    private TextView chipBtn(String label, Runnable r) {
+        TextView t = new TextView(mActivity);
+        t.setText(label);
+        t.setTextSize(12f);
+        t.setTextColor(SahraTheme.TEXT);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(12), 0, dp(12), 0);
+        t.setBackground(shape(pal().surface, pal().border, 10));
+        t.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
+        lp.setMargins(0, 0, dp(6), 0);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void copy(String s) {
+        ClipboardManager cm = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Sahra", s));
+        toast("Kopyalandı");
+    }
+
+    /** A code block in the chat with Copy / Download (and "put in command box" for shell code). */
+    private void addCodeCard(String lang, final String code, boolean actions) {
+        LinearLayout card = new LinearLayout(mActivity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(8), dp(12), dp(10));
+        card.setBackground(shape(SahraTheme.withAlpha(pal().surface, 220), pal().border, 12));
+
+        TextView head = new TextView(mActivity);
+        head.setText(lang.isEmpty() ? "kod" : lang);
+        head.setTextSize(11f);
+        head.setTextColor(SahraTheme.MUTED);
+        card.addView(head);
+
+        TextView body = new TextView(mActivity);
+        String shown = code.length() > 4000 ? code.substring(0, 4000) + "\n… (devamı için Kopyala/İndir)" : code;
+        body.setText(shown);
+        body.setTextSize(12f);
+        body.setTextColor(SahraTheme.TEXT);
+        body.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_TERM, Typeface.MONOSPACE));
+        body.setTextIsSelectable(true);
+        body.setPadding(0, dp(6), 0, dp(6));
+        card.addView(body);
+
+        if (actions) {
+            LinearLayout row = new LinearLayout(mActivity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.addView(chipBtn("Kopyala", () -> copy(code)));
+            row.addView(chipBtn("İndir", () -> {
+                String path = SahraAgent.download(lang, code);
+                toast(path == null ? "Kaydedilemedi" : "Kaydedildi: " + path);
+            }));
+            String l = lang.toLowerCase(Locale.ROOT);
+            if (l.equals("sh") || l.equals("bash") || l.equals("shell") || l.isEmpty()) {
+                row.addView(chipBtn("Terminale koy", () -> putCommand(code.trim())));
+            }
+            card.addView(row);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(4), dp(24), dp(4));
+        mChatMessages.addView(card, lp);
+        mChatScroll.post(() -> mChatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void addResultCard(String out) {
+        TextView t = new TextView(mActivity);
+        t.setText("↳ " + (out.length() > 1500 ? out.substring(out.length() - 1500) : out));
+        t.setTextSize(11.5f);
+        t.setTextColor(SahraTheme.MUTED);
+        t.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_TERM, Typeface.MONOSPACE));
+        t.setTextIsSelectable(true);
+        t.setPadding(dp(12), dp(6), dp(12), dp(6));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(8), 0, dp(24), dp(4));
+        mChatMessages.addView(t, lp);
+        mChatScroll.post(() -> mChatScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     // ---------------------------------------------------------------- files

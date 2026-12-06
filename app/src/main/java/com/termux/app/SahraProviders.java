@@ -35,6 +35,30 @@ public final class SahraProviders {
             + "Kullanıcıya Türkçe, kısa ve net yanıt ver. Komut önerirken her komutu ayrı bir ``` kod bloğunda ver. "
             + "Hiçbir komut otomatik çalıştırılmaz, kullanıcı kendisi çalıştırır.";
 
+    public static final String AGENT_PROMPT =
+        "Sen Sahra'sın, kullanıcının Android telefonundaki Termux'u doğrudan yöneten bir asistansın. "
+            + "Türkçe, kısa ve net yanıt ver. Kullanıcı sana tam yetki verdi. "
+            + "Termux'ta komut çalıştırmak için yanıtına şu biçimde bir blok yaz:\n"
+            + "```sahra-run\nkomut\n```\n"
+            + "Sahra komutu bash ile ev klasöründe çalıştırır (en fazla 60 sn) ve çıktıyı sana bir sonraki mesajda gönderir; "
+            + "sonucu görünce devam et. Dosya yazmak için:\n"
+            + "```sahra-file ~/klasor/dosya.txt\nicerik\n```\n"
+            + "Kurallar: Bir yanıtta gerekirse birden çok blok olabilir ama önce küçük adımlarla ilerle. "
+            + "Sürekli çalışması gereken programları 'nohup komut > ~/log.txt 2>&1 &' ile arka planda başlat. "
+            + "etkileşimli program (nano, vim, top) çalıştırma. Silme, format, sistem dosyası değiştirme gibi geri dönüşsüz işlerden önce kullanıcıya sor. "
+            + "Kullanıcıya göstermek veya indirtmek istediğin kodları (html, python vb.) normal ``` kod bloğunda ver, "
+            + "Sahra bunlara Kopyala ve İndir düğmesi ekler. Bitirdiğinde blok yazma, sadece sonucu özetle.";
+
+    private static volatile String sPrompt = SYSTEM_PROMPT;
+
+    static boolean agentOn(Context c) {
+        return c.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).getBoolean("agent_mode", true);
+    }
+
+    static String systemPrompt(Context c) {
+        return agentOn(c) ? AGENT_PROMPT : SYSTEM_PROMPT;
+    }
+
     private static final String PREFS = "sahra_prefs";
 
     private SahraProviders() {
@@ -296,6 +320,7 @@ public final class SahraProviders {
 
     /** history entries are {"user"|"model", text}. */
     public static String chat(Context c, Provider p, List<String[]> history) throws Exception {
+        sPrompt = systemPrompt(c);
         String key = key(c, p);
         String model = model(c, p);
         switch (p.fmt) {
@@ -317,7 +342,7 @@ public final class SahraProviders {
         }
         body.put("contents", contents);
         body.put("systemInstruction", new JSONObject().put("parts",
-            new JSONArray().put(new JSONObject().put("text", SYSTEM_PROMPT))));
+            new JSONArray().put(new JSONObject().put("text", sPrompt))));
         String resp = post(url, new String[][]{{"x-goog-api-key", key}}, body.toString());
         JSONArray parts = new JSONObject(resp).getJSONArray("candidates").getJSONObject(0)
             .getJSONObject("content").getJSONArray("parts");
@@ -330,7 +355,7 @@ public final class SahraProviders {
         JSONObject body = new JSONObject();
         body.put("model", model);
         body.put("max_tokens", 2048);
-        body.put("system", SYSTEM_PROMPT);
+        body.put("system", sPrompt);
         JSONArray msgs = new JSONArray();
         for (String[] m : history) {
             msgs.put(new JSONObject().put("role", m[0].equals("model") ? "assistant" : "user").put("content", m[1]));
@@ -347,7 +372,7 @@ public final class SahraProviders {
         JSONObject body = new JSONObject();
         body.put("model", model);
         JSONArray msgs = new JSONArray();
-        msgs.put(new JSONObject().put("role", "system").put("content", SYSTEM_PROMPT));
+        msgs.put(new JSONObject().put("role", "system").put("content", sPrompt));
         for (String[] m : history) {
             msgs.put(new JSONObject().put("role", m[0].equals("model") ? "assistant" : "user").put("content", m[1]));
         }

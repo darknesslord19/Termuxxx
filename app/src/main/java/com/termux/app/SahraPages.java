@@ -532,7 +532,13 @@ public class SahraPages {
 
         list.addView(label("Yapay zekâ"));
         list.addView(item("Bağlantılar", "API anahtarları, CLI araçları ve MCP sunucuları", "Aç", this::showConnections));
-        list.addView(item("Önerilen komutlar", "Sahra komutları hiçbir zaman kendiliğinden çalıştırmaz", "Kilitli", null));
+        final boolean ag = SahraProviders.agentOn(mActivity);
+        list.addView(item("Tam yetki (Termux kontrolü)", ag
+            ? "Açık · Yapay zekâ komut çalıştırır, dosya yazar, sonucu görüp devam eder (en fazla 8 adım). Sohbette \"Dur\" ile kesersin."
+            : "Kapalı · Yapay zekâ sadece komut önerir, sen çalıştırırsın", ag ? "Kapat" : "Aç", () -> {
+            mActivity.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).edit().putBoolean("agent_mode", !ag).apply();
+            showSettings();
+        }));
 
         list.addView(label("Hakkında"));
         String v = "";
