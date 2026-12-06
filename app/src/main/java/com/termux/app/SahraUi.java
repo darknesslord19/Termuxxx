@@ -171,6 +171,10 @@ public class SahraUi {
         setupClicks();
         setIcon(R.id.btn_theme, R.drawable.ic_palette);
         setIcon(R.id.btn_refresh, R.drawable.ic_refresh);
+        setIconLabel(R.id.toggle_keyboard_button, R.drawable.ic_keyboard, "Klavye");
+        setIconLabel(R.id.new_session_button, R.drawable.ic_add, "Yeni oturum");
+        setIconLabel(R.id.projects_button, R.drawable.ic_folder, "Projeler");
+        setIconLabel(R.id.failsafe_session_button, R.drawable.ic_shield, "Güvenli oturum (failsafe)");
         setIcon(R.id.chat_mic, R.drawable.ic_mic);
         setIcon(R.id.ide_mic, R.drawable.ic_mic);
         mPills.add((TextView) mActivity.findViewById(R.id.chat_mic));
@@ -358,6 +362,17 @@ public class SahraUi {
             String path = mDir.getAbsolutePath().replace("'", "'\\''");
             if (writeToSession("cd '" + path + "'\r")) showTab(TAB_IDE);
         });
+    }
+
+    private void setIconLabel(int id, int drawable, String label) {
+        TextView t = (TextView) mActivity.findViewById(id);
+        android.graphics.drawable.Drawable d = mActivity.getDrawable(drawable).mutate();
+        d.setTint(SahraTheme.TEXT);
+        int s = dp(18);
+        d.setBounds(0, 0, s, s);
+        t.setText(label);
+        t.setCompoundDrawablePadding(dp(8));
+        t.setCompoundDrawables(d, null, null, null);
     }
 
     private void setIcon(int id, int drawable) {
@@ -615,14 +630,13 @@ public class SahraUi {
             mPages.showConnections();
             return;
         }
-        new AlertDialog.Builder(mActivity)
+        SahraDialog.show(SahraDialog.builder(mActivity)
             .setTitle("Yapay zekâ seç")
             .setItems(names.toArray(new String[0]), (d, which) -> {
                 SahraProviders.setActive(mActivity, ids.get(which));
                 updateChip();
             })
-            .setNeutralButton("Bağlantılar", (d, w) -> mPages.showConnections())
-            .show();
+            .setNeutralButton("Bağlantılar", (d, w) -> mPages.showConnections()));
     }
 
     private void sendChat() {
@@ -919,14 +933,13 @@ public class SahraUi {
     // ---------------------------------------------------------------- theme
 
     private void showThemeDialog() {
-        new AlertDialog.Builder(mActivity)
+        SahraDialog.show(SahraDialog.builder(mActivity)
             .setTitle("Tema rengi")
             .setSingleChoiceItems(SahraTheme.NAMES, SahraTheme.index(mActivity), (dialog, which) -> {
                 SahraTheme.set(mActivity, which);
                 applyTheme();
                 dialog.dismiss();
-            })
-            .show();
+            }));
     }
 
     private SahraTheme.Palette pal() {

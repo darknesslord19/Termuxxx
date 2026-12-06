@@ -674,13 +674,12 @@ public class SahraPages {
                                     return;
                                 }
                                 status.setText(models.size() + " model bulundu");
-                                new android.app.AlertDialog.Builder(mActivity)
+                                SahraDialog.show(SahraDialog.builder(mActivity)
                                     .setTitle("Model seç")
                                     .setItems(models.toArray(new String[0]), (d, which) -> {
                                         SahraProviders.setModel(mActivity, p, models.get(which));
                                         showConnections();
-                                    })
-                                    .show();
+                                    }));
                             });
                         } catch (Exception e) {
                             final String m = "⚠ " + e.getMessage();

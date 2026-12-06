@@ -59,6 +59,17 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
 
         sessionTitleView.setBackground(com.termux.app.SahraTheme.sessionBackground(mActivity));
 
+        android.widget.ImageView closeView = sessionRowView.findViewById(R.id.session_close);
+        closeView.setColorFilter(com.termux.app.SahraTheme.MUTED);
+        closeView.setOnClickListener(v -> {
+            if (sessionAtRow.isRunning()) {
+                com.termux.app.SahraDialog.confirm(mActivity, "Oturum kapatılsın mı?",
+                    "Bu oturumda çalışan işlemler durur.", "Kapat", sessionAtRow::finishIfRunning);
+            } else {
+                mActivity.getTermuxTerminalSessionClient().removeFinishedSession(sessionAtRow);
+            }
+        });
+
         float d = mActivity.getResources().getDisplayMetrics().density;
         sessionTitleView.setPadding(Math.round(30 * d), Math.round(14 * d), Math.round(30 * d), Math.round(14 * d));
 
