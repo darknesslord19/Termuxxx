@@ -324,7 +324,8 @@ public class SahraUi {
             }
 
             @Override
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (count == 1 && before == 0 && applyModifier(s.charAt(start), start)) return;
                 updateSuggestions();
             }
 
@@ -556,6 +557,36 @@ public class SahraUi {
         }
         byte[] b = text.getBytes(StandardCharsets.UTF_8);
         s.write(b, 0, b.length);
+        return true;
+    }
+
+    /**
+     * When CTRL or ALT is active in the extra keys, the next letter typed in the command box is sent
+     * to the terminal as Ctrl+letter / Alt+letter instead of being added to the text.
+     */
+    private boolean applyModifier(final char ch, final int index) {
+        com.termux.shared.termux.extrakeys.ExtraKeysView ek = mActivity.getExtraKeysView();
+        if (ek == null) return false;
+        boolean ctrl = Boolean.TRUE.equals(ek.readSpecialButton(com.termux.shared.termux.extrakeys.SpecialButton.CTRL, false));
+        boolean alt = Boolean.TRUE.equals(ek.readSpecialButton(com.termux.shared.termux.extrakeys.SpecialButton.ALT, false));
+        if (!ctrl && !alt) return false;
+        String out;
+        if (ctrl) {
+            char up = Character.toUpperCase(ch);
+            if (up == ' ') out = "\0";
+            else if (up >= '@' && up <= '_') out = String.valueOf((char) (up & 0x1f));
+            else return false;
+            if (alt) out = "\u001b" + out;
+        } else {
+            out = "\u001b" + ch;
+        }
+        if (!writeToSession(out)) return false;
+        if (ctrl) ek.readSpecialButton(com.termux.shared.termux.extrakeys.SpecialButton.CTRL, true);
+        if (alt) ek.readSpecialButton(com.termux.shared.termux.extrakeys.SpecialButton.ALT, true);
+        mIdeCommand.post(() -> {
+            android.text.Editable e = mIdeCommand.getText();
+            if (index < e.length()) e.delete(index, index + 1);
+        });
         return true;
     }
 
