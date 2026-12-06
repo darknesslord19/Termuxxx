@@ -74,6 +74,59 @@ public final class SahraDialog {
         e.setSelection(e.getText().length());
     }
 
+    /** A rounded panel that slides up from the bottom (a "drawer"), with a title and a scrolling body. */
+    public static com.google.android.material.bottomsheet.BottomSheetDialog sheet(Context c, String title, android.view.View body) {
+        final com.google.android.material.bottomsheet.BottomSheetDialog d = new com.google.android.material.bottomsheet.BottomSheetDialog(c);
+        SahraTheme.Palette p = SahraTheme.get(c);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(c);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(SahraTheme.blend(p.mid, p.surface, 0.5f));
+        bg.setStroke(SahraTheme.dp(c, 1), p.border);
+        float r = SahraTheme.dp(c, 24);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        root.setBackground(bg);
+        int pad = SahraTheme.dp(c, 16);
+        root.setPadding(pad, SahraTheme.dp(c, 10), pad, pad);
+
+        android.view.View handle = new android.view.View(c);
+        android.graphics.drawable.GradientDrawable hb = new android.graphics.drawable.GradientDrawable();
+        hb.setColor(p.border);
+        hb.setCornerRadius(SahraTheme.dp(c, 3));
+        handle.setBackground(hb);
+        android.widget.LinearLayout.LayoutParams hl = new android.widget.LinearLayout.LayoutParams(SahraTheme.dp(c, 40), SahraTheme.dp(c, 4));
+        hl.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        root.addView(handle, hl);
+
+        TextView t = new TextView(c);
+        t.setText(title);
+        t.setTextSize(18f);
+        t.setTextColor(SahraTheme.TEXT);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setPadding(SahraTheme.dp(c, 4), SahraTheme.dp(c, 12), 0, SahraTheme.dp(c, 8));
+        root.addView(t);
+
+        android.widget.ScrollView sv = new android.widget.ScrollView(c);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(body);
+        int h = (int) (c.getResources().getDisplayMetrics().heightPixels * 0.62f);
+        root.addView(sv, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
+
+        d.setContentView(root);
+        d.setOnShowListener(x -> {
+            android.view.View sh = d.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sh != null) {
+                sh.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                com.google.android.material.bottomsheet.BottomSheetBehavior<android.view.View> b =
+                    com.google.android.material.bottomsheet.BottomSheetBehavior.from(sh);
+                b.setSkipCollapsed(true);
+                b.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            }
+        });
+        d.show();
+        return d;
+    }
+
     public static void confirm(Context c, String title, String message, String okLabel, Runnable yes) {
         show(builder(c).setTitle(title).setMessage(message)
             .setPositiveButton(okLabel, (d, w) -> yes.run())

@@ -377,15 +377,8 @@ public class SahraUi {
     /** Styles the header title: Orbitron with a soft glow (default) or Montserrat in spaced capitals. */
     void applyTitleStyle() {
         if (mTitle == null) return;
-        String id = SahraFonts.titleStyle(mActivity);
-        boolean orb = id.equals(SahraFonts.TITLE_ORBITRON);
-        mTitle.setTypeface(SahraFonts.title(mActivity, id));
-        mTitle.setTextSize(orb ? 24f : 22f);
-        mTitle.setAllCaps(!orb);
-        mTitle.setLetterSpacing(orb ? 0.10f : 0.30f);
-        mTitle.setTextColor(orb ? 0xFFFFFFFF : SahraTheme.TEXT);
-        if (orb) mTitle.setShadowLayer(dp(9), 0, 0, SahraTheme.get(mActivity).accL);
-        else mTitle.setShadowLayer(0, 0, 0, 0);
+        SahraFonts.styleTitle(mActivity, mTitle, SahraFonts.titleStyle(mActivity),
+            SahraTheme.get(mActivity).accL, mActivity.getResources().getDisplayMetrics().density, 1f);
     }
 
     private void setIconLabel(int id, int drawable, String label) {

@@ -458,6 +458,69 @@ public class SahraPages {
         toast("Kopyalandı");
     }
 
+    /** Bottom drawer with all themes in two columns. */
+    private void showThemeSheet() {
+        LinearLayout grid = new LinearLayout(mActivity);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        final com.google.android.material.bottomsheet.BottomSheetDialog[] dlg = new com.google.android.material.bottomsheet.BottomSheetDialog[1];
+        int cur = SahraTheme.index(mActivity);
+        for (int i = 0; i < SahraTheme.NAMES.length; i += 2) {
+            LinearLayout r = row();
+            for (int j = i; j < Math.min(i + 2, SahraTheme.NAMES.length); j++) {
+                final int idx = j;
+                android.text.SpannableString sp = new android.text.SpannableString("● " + (idx == cur ? "✓ " : "") + SahraTheme.NAMES[idx]);
+                sp.setSpan(new android.text.style.ForegroundColorSpan(SahraTheme.accentOf(mActivity, idx)), 0, 1, 0);
+                TextView t = text("", 14, SahraTheme.TEXT);
+                t.setText(sp);
+                t.setSingleLine(true);
+                t.setGravity(Gravity.CENTER);
+                t.setBackground(idx == cur ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+                t.setOnClickListener(v -> {
+                    dlg[0].dismiss();
+                    mUi.setTheme(idx);
+                    showSettings();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                r.addView(t, lp);
+            }
+            grid.addView(r);
+        }
+        dlg[0] = SahraDialog.sheet(mActivity, "Tema rengi", grid);
+    }
+
+    /** Bottom drawer with every header-title font, each drawn in its own typeface. */
+    private void showTitleSheet() {
+        LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final com.google.android.material.bottomsheet.BottomSheetDialog[] dlg = new com.google.android.material.bottomsheet.BottomSheetDialog[1];
+        String cur = SahraFonts.titleStyle(mActivity);
+        float density = mActivity.getResources().getDisplayMetrics().density;
+        for (final String[] f : SahraFonts.TITLES) {
+            boolean on = f[0].equals(cur);
+            LinearLayout card = new LinearLayout(mActivity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(16), dp(10), dp(16), dp(10));
+            card.setBackground(on ? SahraTheme.accent(mActivity, 14) : SahraTheme.shape(mActivity, pal().surface, pal().border, 14));
+            TextView sample = new TextView(mActivity);
+            sample.setText(on ? "✓ Termux" : "Termux");
+            SahraFonts.styleTitle(mActivity, sample, f[0], pal().accL, density, 0.9f);
+            card.addView(sample);
+            TextView name = text(f[1] + (f[0].equals("orbitron") ? " (varsayılan)" : ""), 12, SahraTheme.MUTED);
+            card.addView(name);
+            card.setOnClickListener(v -> {
+                dlg[0].dismiss();
+                SahraFonts.setTitleStyle(mActivity, f[0]);
+                mUi.applyTitleStyle();
+                showSettings();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+            col.addView(card, lp);
+        }
+        dlg[0] = SahraDialog.sheet(mActivity, "Başlık yazısı", col);
+    }
+
     void showMemory() {
         mPage = "memory";
         LinearLayout list = begin("Kişilik ve hafıza");
@@ -511,54 +574,9 @@ public class SahraPages {
         mPage = "settings";
         LinearLayout list = begin("Ayarlar");
 
-        list.addView(label("Tema rengi"));
-        LinearLayout themes = new LinearLayout(mActivity);
-        themes.setOrientation(LinearLayout.VERTICAL);
-        int cur = SahraTheme.index(mActivity);
-        for (int i = 0; i < SahraTheme.NAMES.length; i += 2) {
-            LinearLayout r = row();
-            for (int j = i; j < Math.min(i + 2, SahraTheme.NAMES.length); j++) {
-                final int idx = j;
-                android.text.SpannableString sp = new android.text.SpannableString("● " + (idx == cur ? "✓ " : "") + SahraTheme.NAMES[idx]);
-                sp.setSpan(new android.text.style.ForegroundColorSpan(SahraTheme.accentOf(mActivity, idx)), 0, 1, 0);
-                TextView t = text("", 14, SahraTheme.TEXT);
-                t.setText(sp);
-                t.setSingleLine(true);
-                t.setGravity(Gravity.CENTER);
-                t.setBackground(idx == cur ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
-                t.setOnClickListener(v -> {
-                    mUi.setTheme(idx);
-                    showSettings();
-                });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
-                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-                r.addView(t, lp);
-            }
-            themes.addView(r);
-        }
-        list.addView(themes);
-
-        list.addView(label("Başlık yazısı"));
-        LinearLayout ts = row();
-        final String curTitle = SahraFonts.titleStyle(mActivity);
-        String[][] tl = {{SahraFonts.TITLE_ORBITRON, "Orbitron (varsayılan)"}, {SahraFonts.TITLE_MONTSERRAT, "Montserrat"}};
-        for (final String[] t : tl) {
-            boolean on = t[0].equals(curTitle);
-            TextView b = text((on ? "✓ " : "") + t[1], 14, SahraTheme.TEXT);
-            b.setGravity(Gravity.CENTER);
-            b.setSingleLine(true);
-            b.setTypeface(SahraFonts.title(mActivity, t[0]));
-            b.setBackground(on ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
-            b.setOnClickListener(v -> {
-                SahraFonts.setTitleStyle(mActivity, t[0]);
-                mUi.applyTitleStyle();
-                showSettings();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
-            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-            ts.addView(b, lp);
-        }
-        list.addView(ts);
+        list.addView(label("Görünüm"));
+        list.addView(item("Tema rengi", SahraTheme.NAMES[SahraTheme.index(mActivity)] + " · " + SahraTheme.NAMES.length + " tema", "Seç", this::showThemeSheet));
+        list.addView(item("Başlık yazısı", SahraFonts.titleInfo(SahraFonts.titleStyle(mActivity))[1] + " · " + SahraFonts.TITLES.length + " yazı tipi", "Seç", this::showTitleSheet));
 
         list.addView(label("Sahra'nın karakteri"));
         list.addView(item("Kişilik ve hafıza", SahraMemory.list().size() + " şey hatırlıyor · kişiliği sen yazarsın", "Aç", this::showMemory));

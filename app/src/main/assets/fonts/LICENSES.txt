@@ -7,3 +7,4 @@ Spline Sans Mono, PT Mono.
 Source: https://github.com/google/fonts
 
 Header title fonts (SIL Open Font License 1.1): Orbitron (The League of Moveable Type), Montserrat (Julieta Ulanovsky et al.).
+Additional header title fonts (all SIL Open Font License 1.1, from Google Fonts): Sora, Outfit, Space Grotesk, Unbounded, Cinzel, Playfair Display, Cormorant Garamond, Syne, Bricolage Grotesque, Manrope, Raleway, Lexend, Exo 2, Urbanist, Oxanium, Rajdhani, Chakra Petch, Audiowide, Russo One, DM Serif Display.

@@ -3,6 +3,7 @@ package com.termux.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.widget.TextView;
 import android.os.Build;
 
 import java.util.HashMap;
@@ -96,6 +97,31 @@ public final class SahraFonts {
     public static final String TITLE_ORBITRON = "orbitron";
     public static final String TITLE_MONTSERRAT = "montserrat";
 
+    /** id, name, variable ("v") or static (""), weight, size in sp, letter spacing, caps ("c"), glow ("g") */
+    public static final String[][] TITLES = {
+        {"orbitron", "Orbitron", "v", "700", "24", "0.10", "", "g"},
+        {"montserrat", "Montserrat", "v", "600", "22", "0.30", "c", ""},
+        {"sora", "Sora", "v", "700", "27", "0.02", "", ""},
+        {"outfit", "Outfit", "v", "600", "28", "0.04", "", ""},
+        {"space_grotesk", "Space Grotesk", "v", "700", "28", "-0.01", "", ""},
+        {"unbounded", "Unbounded", "v", "600", "21", "0.01", "", ""},
+        {"cinzel", "Cinzel", "v", "600", "24", "0.16", "", ""},
+        {"playfair", "Playfair Display", "v", "700", "29", "0.01", "", ""},
+        {"cormorant", "Cormorant Garamond", "v", "700", "33", "0.02", "", ""},
+        {"syne", "Syne", "v", "800", "28", "0.01", "", ""},
+        {"bricolage", "Bricolage Grotesque", "v", "700", "28", "0.0", "", ""},
+        {"manrope", "Manrope", "v", "800", "27", "0.02", "", ""},
+        {"raleway", "Raleway", "v", "700", "27", "0.04", "", ""},
+        {"lexend", "Lexend", "v", "600", "26", "0.02", "", ""},
+        {"exo2", "Exo 2", "v", "700", "26", "0.05", "", "g"},
+        {"urbanist", "Urbanist", "v", "700", "29", "0.02", "", ""},
+        {"oxanium", "Oxanium", "v", "700", "26", "0.06", "", "g"},
+        {"rajdhani", "Rajdhani", "", "700", "30", "0.06", "", ""},
+        {"chakra_petch", "Chakra Petch", "", "700", "25", "0.06", "", "g"},
+        {"audiowide", "Audiowide", "", "400", "23", "0.05", "", "g"},
+        {"russo_one", "Russo One", "", "400", "25", "0.04", "", ""},
+        {"dm_serif", "DM Serif Display", "", "400", "28", "0.01", "", ""}};
+
     public static String titleStyle(Context c) {
         return prefs(c).getString("title_style", TITLE_ORBITRON);
     }
@@ -104,18 +130,23 @@ public final class SahraFonts {
         prefs(c).edit().putString("title_style", id).apply();
     }
 
+    public static String[] titleInfo(String id) {
+        for (String[] t : TITLES) if (t[0].equals(id)) return t;
+        return TITLES[0];
+    }
+
     private static final Map<String, Typeface> TITLE_CACHE = new HashMap<>();
 
-    /** The header title typeface: Orbitron (bold) or Montserrat (semi-bold). */
+    /** The header title typeface for a title font id. */
     public static synchronized Typeface title(Context c, String id) {
         Typeface t = TITLE_CACHE.get(id);
         if (t != null) return t;
-        boolean orb = id.equals(TITLE_ORBITRON);
-        String path = "fonts/title_" + (orb ? "orbitron" : "montserrat") + ".ttf";
+        String[] info = titleInfo(id);
+        String path = "fonts/title_" + info[0] + ".ttf";
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
+            if (info[2].equals("v") && Build.VERSION.SDK_INT >= 26) {
                 t = new Typeface.Builder(c.getAssets(), path)
-                    .setFontVariationSettings(orb ? "'wght' 700" : "'wght' 600").build();
+                    .setFontVariationSettings("'wght' " + info[3]).build();
             }
             if (t == null) t = Typeface.createFromAsset(c.getAssets(), path);
             TITLE_CACHE.put(id, t);
@@ -123,6 +154,18 @@ public final class SahraFonts {
         } catch (Exception e) {
             return Typeface.DEFAULT_BOLD;
         }
+    }
+
+    /** Styles a text view like the header title: font, size, spacing, capitals and an optional glow. */
+    public static void styleTitle(Context c, TextView v, String id, int glowColor, float density, float scale) {
+        String[] info = titleInfo(id);
+        v.setTypeface(title(c, id));
+        v.setTextSize(Float.parseFloat(info[4]) * scale);
+        v.setAllCaps(info[6].equals("c"));
+        v.setLetterSpacing(Float.parseFloat(info[5]));
+        v.setTextColor(info[7].equals("g") ? 0xFFFFFFFF : 0xFFF3EEFA);
+        if (info[7].equals("g")) v.setShadowLayer(9 * density, 0, 0, glowColor);
+        else v.setShadowLayer(0, 0, 0, 0);
     }
 
     // ---------------------------------------------------------------- terminal padding
