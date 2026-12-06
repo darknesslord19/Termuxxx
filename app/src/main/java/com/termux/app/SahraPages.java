@@ -458,6 +458,78 @@ public class SahraPages {
         toast("Kopyalandı");
     }
 
+    /** Drawer to pick the terminal background and text colour, with a live preview. */
+    private void showTermColorsSheet() {
+        LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+
+        final TextView preview = new TextView(mActivity);
+        preview.setText("~ $ ls\nSahra  nexus.py  notlar.txt\n~ $ _");
+        preview.setTextSize(13f);
+        preview.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_TERM, android.graphics.Typeface.MONOSPACE));
+        preview.setPadding(dp(14), dp(10), dp(14), dp(10));
+        col.addView(preview, matchWrap(0, 0, 0, dp(6)));
+
+        final LinearLayout bgRow = new LinearLayout(mActivity);
+        bgRow.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout fgRow = new LinearLayout(mActivity);
+        fgRow.setOrientation(LinearLayout.VERTICAL);
+        final Runnable[] redraw = new Runnable[1];
+        redraw[0] = () -> {
+            preview.setBackground(SahraTheme.shape(mActivity, SahraTermColors.effectiveBg(mActivity), pal().border, 12));
+            preview.setTextColor(SahraTermColors.effectiveFg(mActivity));
+            fillSwatches(bgRow, SahraTermColors.BG, true, redraw[0]);
+            fillSwatches(fgRow, SahraTermColors.FG, false, redraw[0]);
+        };
+        col.addView(label("Arka plan rengi"));
+        col.addView(bgRow);
+        col.addView(label("Yazı rengi"));
+        col.addView(fgRow);
+        col.addView(wideBtn("Varsayılana dön (siyah / beyaz)", false, () -> {
+            SahraTermColors.set(mActivity, 0, 0);
+            mUi.applyFonts();
+            redraw[0].run();
+        }));
+        redraw[0].run();
+        SahraDialog.sheet(mActivity, "Terminal renkleri", col);
+    }
+
+    private void fillSwatches(LinearLayout holder, Object[][] list, final boolean background, final Runnable redraw) {
+        holder.removeAllViews();
+        int cur = background ? SahraTermColors.bg(mActivity) : SahraTermColors.fg(mActivity);
+        int perRow = 5;
+        for (int i = 0; i < list.length; i += perRow) {
+            LinearLayout r = row();
+            for (int j = i; j < i + perRow; j++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                if (j >= list.length) {
+                    r.addView(new android.view.View(mActivity), lp);
+                    continue;
+                }
+                final int color = (Integer) list[j][1];
+                final boolean on = color == cur;
+                int shown = color != 0 ? color : (background ? android.graphics.Color.BLACK : android.graphics.Color.WHITE);
+                TextView sw = new TextView(mActivity);
+                sw.setGravity(Gravity.CENTER);
+                sw.setText(on ? "✓" : "");
+                sw.setTextSize(16f);
+                sw.setTextColor(background ? (shown == android.graphics.Color.WHITE || shown == 0xFFFDF6E3 ? android.graphics.Color.BLACK : android.graphics.Color.WHITE)
+                    : (shown == android.graphics.Color.BLACK || shown == 0xFF333333 ? android.graphics.Color.WHITE : android.graphics.Color.BLACK));
+                sw.setBackground(SahraTheme.shape(mActivity, shown, on ? SahraTheme.TEXT : pal().border, 12));
+                sw.setOnClickListener(v -> {
+                    int b = background ? color : SahraTermColors.bg(mActivity);
+                    int f = background ? SahraTermColors.fg(mActivity) : color;
+                    SahraTermColors.set(mActivity, b, f);
+                    mUi.applyFonts();
+                    redraw.run();
+                });
+                r.addView(sw, lp);
+            }
+            holder.addView(r);
+        }
+    }
+
     /** Bottom drawer with all themes in two columns. */
     private void showThemeSheet() {
         LinearLayout grid = new LinearLayout(mActivity);
@@ -587,6 +659,7 @@ public class SahraPages {
         }));
 
         list.addView(label("Terminal"));
+        list.addView(item("Terminal renkleri", "Arka plan ve yazı rengi · şu an " + (SahraTermColors.bg(mActivity) == 0 && SahraTermColors.fg(mActivity) == 0 ? "siyah / beyaz (varsayılan)" : "özel"), "Seç", this::showTermColorsSheet));
         list.addView(item("Ekstra tuşlar", "ESC, CTRL, ALT, oklar, HOME, END, PGUP, PGDN", "Aç / Kapat", () -> {
             mActivity.toggleTerminalToolbar();
             toast("Ekstra tuşlar değiştirildi");

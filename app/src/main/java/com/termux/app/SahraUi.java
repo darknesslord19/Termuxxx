@@ -1025,8 +1025,10 @@ public class SahraUi {
     void applyFonts() {
         int pad = dp(SahraFonts.terminalPadding(mActivity));
         mTerminalCard.setPadding(pad, dp(8), pad, dp(8));
+        mTerminalCard.setBackground(shape(SahraTermColors.effectiveBg(mActivity), pal().border, 14));
         TermuxTerminalSessionActivityClient c = mActivity.getTermuxTerminalSessionClient();
         if (c != null) c.checkForFontAndColors();
+        if (mActivity.getTerminalView() != null) mActivity.getTerminalView().onScreenUpdated();
         Typeface chat = SahraFonts.forArea(mActivity, SahraFonts.AREA_CHAT, Typeface.DEFAULT);
         for (TextView b : mBubbles) b.setTypeface(chat);
         mChatInput.setTypeface(chat);
@@ -1048,7 +1050,7 @@ public class SahraUi {
         for (TextView t : mAccentButtons) t.setBackground(accent(12));
         for (EditText e : mInputs) e.setBackground(shape(p.mid, p.border, 12));
         mNav.setBackground(shape(SahraTheme.withAlpha(p.surface, 140), p.border, 18));
-        mTerminalCard.setBackground(shape(Color.BLACK, p.border, 14));
+        mTerminalCard.setBackground(shape(SahraTermColors.effectiveBg(mActivity), p.border, 14));
         for (TextView b : mBubbles) styleBubble(b);
         if (mFileAdapter != null) mFileAdapter.notifyDataSetChanged();
         updateNav();
