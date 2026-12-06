@@ -185,6 +185,16 @@
                     
                     android:text="⛶" />
 
+                            <ImageButton
+                                android:id="@+id/ide_guide"
+                                android:layout_width="44dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="6dp"
+                                android:background="@null"
+                                android:src="@drawable/ic_guide"
+                                android:scaleType="center"
+                                android:contentDescription="Kılavuz" />
+
                             <TextView
                                 android:id="@+id/ide_session_name"
                                 android:layout_width="0dp"

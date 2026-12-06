@@ -266,6 +266,7 @@ public class SahraUi {
             if (s != null) s.finishIfRunning();
         });
         click(R.id.ide_full, () -> setFullscreen(!mFullscreen));
+        click(R.id.ide_guide, () -> mPages.showGuide());
         click(R.id.ide_send, this::sendCommand);
         mIdeCommand.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
@@ -629,6 +630,7 @@ public class SahraUi {
         w.setStatusBarColor(p.status);
         w.setNavigationBarColor(p.bottom);
         for (TextView t : mPills) t.setBackground(shape(p.surface, p.border, 12));
+        mActivity.findViewById(R.id.ide_guide).setBackground(shape(p.surface, p.border, 12));
         for (TextView t : mAccentButtons) t.setBackground(accent(12));
         for (EditText e : mInputs) e.setBackground(shape(p.mid, p.border, 12));
         mNav.setBackground(shape(SahraTheme.withAlpha(p.surface, 140), p.border, 18));

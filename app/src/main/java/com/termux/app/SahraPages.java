@@ -57,6 +57,7 @@ public class SahraPages {
         if (mPage.equals("connections")) showConnections();
         else if (mPage.equals("projects")) showProjects();
         else if (mPage.equals("fonts")) showFonts();
+        else if (mPage.equals("guide")) showGuide();
         else showSettings();
     }
 
@@ -284,6 +285,138 @@ public class SahraPages {
         return c;
     }
 
+    private String mGuideCat = "Tümü";
+    private String mGuideQuery = "";
+
+    void showGuide() {
+        mPage = "guide";
+        mGuideCat = "Tümü";
+        mGuideQuery = "";
+        LinearLayout list = begin("Kılavuz");
+
+        final EditText search = field("Komut veya açıklama ara…", "", false);
+        search.setInputType(InputType.TYPE_CLASS_TEXT);
+        list.addView(search, matchWrap(0, 0, 0, dp(8)));
+
+        final android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(mActivity);
+        hs.setHorizontalScrollBarEnabled(false);
+        final LinearLayout chips = row();
+        hs.addView(chips);
+        list.addView(hs, matchWrap(0, 0, 0, dp(4)));
+
+        final LinearLayout results = new LinearLayout(mActivity);
+        results.setOrientation(LinearLayout.VERTICAL);
+        list.addView(results);
+
+        final List<String> cats = new ArrayList<>();
+        cats.add("Tümü");
+        for (String[] g : SahraGuide.ITEMS) if (!cats.contains(g[0])) cats.add(g[0]);
+
+        final Runnable[] draw = new Runnable[1];
+        final Runnable drawChips = () -> {
+            chips.removeAllViews();
+            for (final String c : cats) {
+                TextView t = text(c, 13, SahraTheme.TEXT);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(dp(12), 0, dp(12), 0);
+                t.setBackground(c.equals(mGuideCat) ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+                t.setOnClickListener(v -> {
+                    mGuideCat = c;
+                    refreshChips(chips, cats);
+                    draw[0].run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+                lp.setMargins(0, 0, dp(6), 0);
+                chips.addView(t, lp);
+            }
+        };
+        draw[0] = () -> drawGuide(results);
+        drawChips.run();
+        draw[0].run();
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                mGuideQuery = s.toString().trim().toLowerCase();
+                draw[0].run();
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+            }
+        });
+    }
+
+    private void refreshChips(LinearLayout chips, List<String> cats) {
+        for (int i = 0; i < chips.getChildCount(); i++) {
+            boolean on = cats.get(i).equals(mGuideCat);
+            chips.getChildAt(i).setBackground(on ? SahraTheme.accent(mActivity, 12)
+                : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+        }
+    }
+
+    private void drawGuide(LinearLayout results) {
+        results.removeAllViews();
+        final List<String[]> found = new ArrayList<>();
+        for (String[] g : SahraGuide.ITEMS) {
+            if (!mGuideCat.equals("Tümü") && !g[0].equals(mGuideCat)) continue;
+            if (!mGuideQuery.isEmpty() && !(g[1] + " " + g[2]).toLowerCase().contains(mGuideQuery)) continue;
+            found.add(g);
+        }
+        if (found.isEmpty()) {
+            TextView t = muted("Sonuç yok", 14);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(40), 0, 0);
+            results.addView(t);
+            return;
+        }
+        String last = "";
+        for (final String[] g : found) {
+            if (!g[0].equals(last)) {
+                last = g[0];
+                final String cat = g[0];
+                LinearLayout head = row();
+                TextView l = text(cat.toUpperCase(), 12, SahraTheme.MUTED);
+                head.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                head.addView(smallBtn("Tümünü kopyala", false, () -> {
+                    StringBuilder sb = new StringBuilder();
+                    for (String[] x : found) {
+                        if (x[0].equals(cat)) sb.append("# ").append(x[1]).append('\n').append(x[2]).append("\n\n");
+                    }
+                    copyText(sb.toString().trim());
+                }));
+                results.addView(head, matchWrap(dp(2), dp(14), 0, dp(6)));
+            }
+            LinearLayout card = card();
+            card.addView(muted(g[1], 12));
+            TextView code = text(g[2], 13, SahraTheme.TEXT);
+            code.setTypeface(Typeface.MONOSPACE);
+            code.setTextIsSelectable(true);
+            code.setPadding(dp(10), dp(8), dp(10), dp(8));
+            code.setBackground(SahraTheme.shape(mActivity, 0xFF000000, pal().border, 10));
+            card.addView(code, matchWrap(0, dp(6), 0, 0));
+            LinearLayout btns = row();
+            btns.addView(smallBtn("Kopyala", false, () -> copyText(g[2])));
+            if (!g[2].contains("→")) btns.addView(smallBtn("Kutuya koy", true, () -> mUi.putCommand(g[2])));
+            if (g[3].equals("w")) {
+                TextView w = text("⚠ geri alınamaz", 11, 0xFFFFD37A);
+                w.setPadding(dp(4), 0, 0, 0);
+                btns.addView(w);
+            }
+            card.addView(btns, matchWrap(0, dp(8), 0, 0));
+            results.addView(card, cardLp());
+        }
+    }
+
+    private void copyText(String t) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Sahra", t));
+        toast("Kopyalandı");
+    }
+
     void showSettings() {
         mPage = "settings";
         LinearLayout list = begin("Ayarlar");
@@ -326,6 +459,9 @@ public class SahraPages {
         }));
         list.addView(item("Yazı tipi", "Termux: " + SahraFonts.nameOf(SahraFonts.selected(mActivity, SahraFonts.AREA_TERM)) + " · 20 seçenek, kenar boşluğu", "Aç", this::showFonts));
         list.addView(item("Yazı boyutu", "Üst çubuktaki A− / A+ düğmeleri aktif sekmeyi büyütür", null, null));
+
+        list.addView(label("Yardım"));
+        list.addView(item("Kılavuz", "Termux komutları, kopyalanabilir", "Aç", this::showGuide));
 
         list.addView(label("Projeler"));
         list.addView(item("Projeler", "Termux'taki projelerin listesi", "Aç", this::showProjects));
