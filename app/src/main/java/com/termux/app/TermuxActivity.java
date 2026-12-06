@@ -166,74 +166,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     private boolean mIsActivityRecreated = false;
 
-    /** Sahra theme names, in the same order as {@link #SAHRA_THEME_COLORS}. */
-    private static final String[] SAHRA_THEME_NAMES = {
-        "Mor", "K\u0131rm\u0131z\u0131", "Ye\u015fil", "Mavi", "Turuncu", "Deve t\u00fcy\u00fc", "Dark Black", "Gri"};
-
-    /** Sahra theme colors as {background, surface, accent}. */
-    private static final int[][] SAHRA_THEME_COLORS = {
-        {0xFF1A1226, 0xFF2A1D3D, 0xFF7E57C2}, // Purple
-        {0xFF260F12, 0xFF3D1A1E, 0xFFE53935}, // Red
-        {0xFF0F2616, 0xFF1A3D26, 0xFF43A047}, // Green
-        {0xFF0F1A26, 0xFF1A2A3D, 0xFF1E88E5}, // Blue
-        {0xFF26190F, 0xFF3D2A1A, 0xFFFB8C00}, // Orange
-        {0xFF261E14, 0xFF3D3022, 0xFFC19A6B}, // Camel
-        {0xFF000000, 0xFF121212, 0xFF616161}, // Dark Black
-        {0xFF1E1E1E, 0xFF2E2E2E, 0xFF9E9E9E}, // Grey
-    };
-
-    private int mSahraSelectedTab = 1;
-    private int mSahraThemeIndex = 0;
-
-    /**
-     * Sets up the Sahra bottom navigation with the Sahra, IDE (terminal), Files and Theme buttons.
-     * The IDE tab shows the existing terminal. The other tabs are placeholder panels for now.
-     */
-    private void setupSahraBottomNav() {
-        android.content.SharedPreferences prefs = getSharedPreferences("sahra_prefs", MODE_PRIVATE);
-        mSahraThemeIndex = prefs.getInt("theme", 0);
-        if (mSahraThemeIndex < 0 || mSahraThemeIndex >= SAHRA_THEME_COLORS.length) mSahraThemeIndex = 0;
-
-        findViewById(R.id.nav_sahra_button).setOnClickListener(v -> { mSahraSelectedTab = 0; applySahraUi(); });
-        findViewById(R.id.nav_ide_button).setOnClickListener(v -> { mSahraSelectedTab = 1; applySahraUi(); });
-        findViewById(R.id.nav_files_button).setOnClickListener(v -> { mSahraSelectedTab = 2; applySahraUi(); });
-        findViewById(R.id.nav_theme_button).setOnClickListener(v ->
-            new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.sahra_theme_title)
-                .setSingleChoiceItems(SAHRA_THEME_NAMES, mSahraThemeIndex, (dialog, which) -> {
-                    mSahraThemeIndex = which;
-                    prefs.edit().putInt("theme", which).apply();
-                    applySahraUi();
-                    dialog.dismiss();
-                })
-                .show());
-        applySahraUi();
-    }
-
-    /** Applies the selected Sahra tab and theme colors to the views. */
-    private void applySahraUi() {
-        int[] colors = SAHRA_THEME_COLORS[mSahraThemeIndex];
-        final android.view.View terminalDrawer = findViewById(R.id.drawer_layout);
-        final android.view.View panel = findViewById(R.id.sahra_tab_container);
-        final android.widget.TextView panelText = findViewById(R.id.sahra_tab_text);
-        final int[] buttonIds = {R.id.nav_sahra_button, R.id.nav_ide_button, R.id.nav_files_button, R.id.nav_theme_button};
-
-        mTermuxActivityRootView.setBackgroundColor(colors[0]);
-        panel.setBackgroundColor(colors[0]);
-        findViewById(R.id.sahra_bottom_nav).setBackgroundColor(colors[1]);
-        for (int i = 0; i < buttonIds.length; i++) {
-            boolean active = i == mSahraSelectedTab;
-            findViewById(buttonIds[i]).setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(active ? colors[2] : colors[1]));
-        }
-
-        boolean ide = mSahraSelectedTab == 1;
-        terminalDrawer.setVisibility(ide ? android.view.View.VISIBLE : android.view.View.GONE);
-        panel.setVisibility(ide ? android.view.View.GONE : android.view.View.VISIBLE);
-        if (mSahraSelectedTab == 0) panelText.setText(R.string.sahra_panel_sahra);
-        else if (mSahraSelectedTab == 2) panelText.setText(R.string.sahra_panel_files);
-    }
-
     /**
      * The {@link TermuxActivity} is in an invalid state and must not be run.
      */
@@ -299,7 +231,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mTermuxActivityBottomSpaceView = findViewById(R.id.activity_termux_bottom_space_view);
         mTermuxActivityRootView.setOnApplyWindowInsetsListener(new TermuxActivityRootView.WindowInsetsListener());
 
-        setupSahraBottomNav();
+        new SahraUi(this).init();
 
         View content = findViewById(android.R.id.content);
         content.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -602,9 +534,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (terminalToolbarViewPager == null) return;
 
         ViewGroup.LayoutParams layoutParams = terminalToolbarViewPager.getLayoutParams();
-        layoutParams.height = Math.round(mTerminalToolbarDefaultHeight *
-            (mTermuxTerminalExtraKeys.getExtraKeysInfo() == null ? 0 : mTermuxTerminalExtraKeys.getExtraKeysInfo().getMatrix().length) *
-            mProperties.getTerminalToolbarHeightScaleFactor());
+        // Sahra draws its own key row in the IDE tab, so the default toolbar is kept at zero height.
+        layoutParams.height = 0;
         terminalToolbarViewPager.setLayoutParams(layoutParams);
     }
 

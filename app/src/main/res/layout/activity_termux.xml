@@ -16,102 +16,511 @@
         android:layout_marginVertical="0dp"
         android:orientation="vertical">
 
-        <androidx.drawerlayout.widget.DrawerLayout
-            android:id="@+id/drawer_layout"
-            android:layout_width="match_parent"
-            android:layout_alignParentTop="true"
-            android:layout_above="@+id/terminal_toolbar_view_pager"
-            android:layout_height="match_parent">
-
-            <com.termux.view.TerminalView
-                android:id="@+id/terminal_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:defaultFocusHighlightEnabled="false"
-                android:focusableInTouchMode="true"
-                android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
-                android:scrollbars="vertical"
-                tools:ignore="UnusedAttribute" />
-
-            <LinearLayout
-                android:id="@+id/left_drawer"
-                android:layout_width="240dp"
-                android:layout_height="match_parent"
-                android:layout_gravity="start"
-                android:choiceMode="singleChoice"
-                android:divider="@android:color/transparent"
-                android:dividerHeight="0dp"
-                android:descendantFocusability="blocksDescendants"
-                android:orientation="vertical"
-                android:background="?attr/termuxActivityDrawerBackground">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-                    <ImageButton
-                        android:id="@+id/settings_button"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/ic_settings"
-                        android:background="@null"
-                        android:contentDescription="@string/action_open_settings"
-                        app:tint="?attr/termuxActivityDrawerImageTint" />
-                </LinearLayout>
-
-                <ListView
-                    android:id="@+id/terminal_sessions_list"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_gravity="top"
-                    android:layout_weight="1"
-                    android:choiceMode="singleChoice"
-                    android:longClickable="true" />
-
-                <LinearLayout
-                    style="?android:attr/buttonBarStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/toggle_keyboard_button"
-                        style="?android:attr/buttonBarButtonStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/action_toggle_soft_keyboard" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/new_session_button"
-                        style="?android:attr/buttonBarButtonStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/action_new_session" />
-                </LinearLayout>
-            </LinearLayout>
-
-        </androidx.drawerlayout.widget.DrawerLayout>
-
-        <!-- Sahra and Files tab panels. Hidden while the IDE (terminal) tab is selected. -->
-        <FrameLayout
-            android:id="@+id/sahra_tab_container"
+        <LinearLayout
+            android:id="@+id/sahra_column"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_alignParentTop="true"
             android:layout_above="@+id/terminal_toolbar_view_pager"
-            android:background="@color/sahra_bg"
-            android:visibility="gone">
+            android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/sahra_tab_text"
+            <!-- Header: title, theme, font size and refresh buttons. -->
+            <LinearLayout
+                android:id="@+id/sahra_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="16dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/sahra_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:textColor="@color/sahra_text"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_theme"
+                    android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
                 android:textColor="@color/sahra_text"
-                android:textSize="18sp" />
-        </FrameLayout>
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                    android:text="◐" />
+
+                <TextView
+                    android:id="@+id/btn_font_minus"
+                    android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                    android:text="A−" />
+
+                <TextView
+                    android:id="@+id/btn_font_plus"
+                    android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                    android:text="A+" />
+
+                <TextView
+                    android:id="@+id/btn_refresh"
+                    android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                    android:text="↻" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/sahra_content"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <!-- IDE tab: terminal. -->
+                <LinearLayout
+                    android:id="@+id/ide_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            android:id="@+id/ide_add"
+                            android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                            android:text="+" />
+
+                        <TextView
+                            android:id="@+id/ide_close"
+                            android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                            android:text="✕" />
+
+                        <TextView
+                            android:id="@+id/ide_full"
+                            android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                            android:text="⛶" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:id="@+id/terminal_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginHorizontal="8dp"
+                        android:clipToOutline="true"
+                        tools:ignore="UnusedAttribute">
+
+                <androidx.drawerlayout.widget.DrawerLayout
+                    android:id="@+id/drawer_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <com.termux.view.TerminalView
+                        android:id="@+id/terminal_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:focusableInTouchMode="true"
+                        android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
+                        android:scrollbars="vertical"
+                        tools:ignore="UnusedAttribute" />
+
+                    <LinearLayout
+                        android:id="@+id/left_drawer"
+                        android:layout_width="240dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="start"
+                        android:choiceMode="singleChoice"
+                        android:divider="@android:color/transparent"
+                        android:dividerHeight="0dp"
+                        android:descendantFocusability="blocksDescendants"
+                        android:orientation="vertical"
+                        android:background="?attr/termuxActivityDrawerBackground">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <ImageButton
+                                android:id="@+id/settings_button"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_settings"
+                                android:background="@null"
+                                android:contentDescription="@string/action_open_settings"
+                                app:tint="?attr/termuxActivityDrawerImageTint" />
+                        </LinearLayout>
+
+                        <ListView
+                            android:id="@+id/terminal_sessions_list"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_gravity="top"
+                            android:layout_weight="1"
+                            android:choiceMode="singleChoice"
+                            android:longClickable="true" />
+
+                        <LinearLayout
+                            style="?android:attr/buttonBarStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/toggle_keyboard_button"
+                                style="?android:attr/buttonBarButtonStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/action_toggle_soft_keyboard" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/new_session_button"
+                                style="?android:attr/buttonBarButtonStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/action_new_session" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                </androidx.drawerlayout.widget.DrawerLayout>
+
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="8dp"
+                        android:paddingTop="10dp">
+
+                        <EditText
+                            android:id="@+id/ide_command"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:hint="Komut yaz..."
+                            android:inputType="textNoSuggestions"
+                            android:imeOptions="actionSend"
+                            android:singleLine="true"
+                            android:paddingHorizontal="16dp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/sahra_text"
+                            android:textColorHint="#80FFFFFF"
+                            android:textSize="17sp" />
+
+                        <TextView
+                android:id="@+id/ide_send"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Gönder" />
+                    </LinearLayout>
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none"
+                        android:paddingHorizontal="4dp"
+                        android:paddingVertical="8dp">
+
+                        <LinearLayout
+                            android:id="@+id/ide_keys"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+                </LinearLayout>
+
+                <!-- Sahra tab: chat. -->
+                <LinearLayout
+                    android:id="@+id/chat_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ScrollView
+                        android:id="@+id/chat_scroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:paddingHorizontal="12dp">
+
+                        <LinearLayout
+                            android:id="@+id/chat_messages"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </ScrollView>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="8dp"
+                        android:paddingTop="10dp">
+
+                        <EditText
+                            android:id="@+id/chat_input"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="52dp"
+                            android:maxLines="4"
+                            android:hint="Sahra'ya sor..."
+                            android:inputType="textMultiLine|textCapSentences"
+                            android:paddingHorizontal="16dp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/sahra_text"
+                            android:textColorHint="#80FFFFFF"
+                            android:textSize="17sp" />
+
+                        <TextView
+                android:id="@+id/chat_send"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Sor" />
+                    </LinearLayout>
+
+                    <TextView
+                android:id="@+id/chat_clear"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="12dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="16sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginTop="8dp"
+                android:text="Sohbeti temizle" />
+                </LinearLayout>
+
+                <!-- Files tab. -->
+                <LinearLayout
+                    android:id="@+id/files_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none"
+                        android:paddingHorizontal="4dp"
+                        android:paddingBottom="8dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <TextView
+                android:id="@+id/files_home"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="20sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="⌂ Ev" />
+
+                            <TextView
+                android:id="@+id/files_up"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="20sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="↑ Üst" />
+
+                            <TextView
+                android:id="@+id/files_phone"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="20sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Telefon" />
+
+                            <TextView
+                android:id="@+id/files_open_terminal"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:minWidth="52dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="20sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Burada terminal aç" />
+                        </LinearLayout>
+                    </HorizontalScrollView>
+
+                    <ListView
+                        android:id="@+id/files_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:divider="@android:color/transparent"
+                        android:dividerHeight="0dp"
+                        android:paddingHorizontal="8dp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Bottom navigation. -->
+            <LinearLayout
+                android:id="@+id/sahra_bottom_nav"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="8dp"
+                android:orientation="horizontal"
+                android:padding="6dp">
+
+                <TextView
+                    android:id="@+id/nav_sahra"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_weight="1"
+                    android:layout_margin="3dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="✦ Sahra"
+                    android:textColor="@color/sahra_text"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/nav_ide"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_weight="1"
+                    android:layout_margin="3dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="&gt;_ IDE"
+                    android:textColor="@color/sahra_text"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/nav_files"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_weight="1"
+                    android:layout_margin="3dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="▣ Dosyalar"
+                    android:textColor="@color/sahra_text"
+                    android:textSize="19sp" />
+            </LinearLayout>
+        </LinearLayout>
 
         <androidx.viewpager.widget.ViewPager
             android:id="@+id/terminal_toolbar_view_pager"
@@ -122,56 +531,6 @@
             android:layout_alignParentBottom="true" />
 
     </RelativeLayout>
-
-    <!-- Bottom navigation: Sahra, IDE, Files. -->
-    <LinearLayout
-        android:id="@+id/sahra_bottom_nav"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="6dp"
-        android:background="@color/sahra_surface">
-
-        <Button
-            android:id="@+id/nav_sahra_button"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_margin="3dp"
-            android:text="@string/sahra_tab_sahra"
-            android:textAllCaps="false"
-            android:textColor="@color/sahra_text" />
-
-        <Button
-            android:id="@+id/nav_ide_button"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_margin="3dp"
-            android:text="@string/sahra_tab_ide"
-            android:textAllCaps="false"
-            android:textColor="@color/sahra_text" />
-
-        <Button
-            android:id="@+id/nav_files_button"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_margin="3dp"
-            android:text="@string/sahra_tab_files"
-            android:textAllCaps="false"
-            android:textColor="@color/sahra_text" />
-
-        <Button
-            android:id="@+id/nav_theme_button"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_margin="3dp"
-            android:text="@string/sahra_tab_theme"
-            android:textAllCaps="false"
-            android:textColor="@color/sahra_text" />
-    </LinearLayout>
 
     <View
         android:id="@+id/activity_termux_bottom_space_view"
