@@ -59,17 +59,20 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
 
         sessionTitleView.setBackground(com.termux.app.SahraTheme.sessionBackground(mActivity));
 
+        float d = mActivity.getResources().getDisplayMetrics().density;
+        sessionTitleView.setPadding(Math.round(30 * d), Math.round(14 * d), Math.round(30 * d), Math.round(14 * d));
+
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
 
-        String numberPart = "[" + (position + 1) + "] ";
-        String sessionNamePart = (TextUtils.isEmpty(name) ? "" : name);
-        String sessionTitlePart = (TextUtils.isEmpty(sessionTitle) ? "" : ((sessionNamePart.isEmpty() ? "" : "\n") + sessionTitle));
-
-        String fullSessionTitle = numberPart + sessionNamePart + sessionTitlePart;
+        String namePart = TextUtils.isEmpty(name) ? ("Oturum " + (position + 1)) : name;
+        String subPart = !TextUtils.isEmpty(sessionTitle) ? sessionTitle
+            : (sessionAtRow.isRunning() ? "çalışıyor" : "bitti");
+        String fullSessionTitle = namePart + "\n" + subPart;
         SpannableString fullSessionTitleStyled = new SpannableString(fullSessionTitle);
-        fullSessionTitleStyled.setSpan(boldSpan, 0, numberPart.length() + sessionNamePart.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        fullSessionTitleStyled.setSpan(italicSpan, numberPart.length() + sessionNamePart.length(), fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        fullSessionTitleStyled.setSpan(boldSpan, 0, namePart.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        fullSessionTitleStyled.setSpan(new android.text.style.RelativeSizeSpan(0.82f), namePart.length() + 1, fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        fullSessionTitleStyled.setSpan(new android.text.style.ForegroundColorSpan(com.termux.app.SahraTheme.MUTED), namePart.length() + 1, fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         sessionTitleView.setText(fullSessionTitleStyled);
 
