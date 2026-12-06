@@ -161,6 +161,16 @@
             android:text="@string/sahra_tab_files"
             android:textAllCaps="false"
             android:textColor="@color/sahra_text" />
+
+        <Button
+            android:id="@+id/nav_theme_button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:text="@string/sahra_tab_theme"
+            android:textAllCaps="false"
+            android:textColor="@color/sahra_text" />
     </LinearLayout>
 
     <View

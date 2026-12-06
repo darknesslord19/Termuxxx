@@ -239,6 +239,8 @@
     <string name="sahra_tab_sahra">✦ Sahra</string>
     <string name="sahra_tab_ide">&gt;_ IDE</string>
     <string name="sahra_tab_files">Dosyalar</string>
+    <string name="sahra_tab_theme">Tema</string>
+    <string name="sahra_theme_title">Tema rengi</string>
     <string name="sahra_panel_sahra">Sahra hazır. Sorunu yaz. Önerdiği hiçbir komut kendiliğinden çalışmaz.\n\n(Gemini API bağlantısı sonraki sürümde eklenecek.)</string>
     <string name="sahra_panel_files">Dosyalar sekmesi sonraki sürümde eklenecek.</string>
 </resources>
