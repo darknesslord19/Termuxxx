@@ -408,8 +408,6 @@ public class SahraUi {
 
     private static final int REQ_VOICE_CHAT = 7711;
     private static final int REQ_VOICE_CMD = 7712;
-    private android.speech.tts.TextToSpeech mTts;
-    private boolean mTtsReady;
 
     /** Opens the phone's speech recogniser (Turkish). The result fills the chat (and sends) or the command box. */
     private void startVoice(boolean chat) {
@@ -447,7 +445,7 @@ public class SahraUi {
 
     void setVoiceReply(boolean on) {
         mActivity.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).edit().putBoolean("voice_reply", on).apply();
-        if (!on && mTts != null) mTts.stop();
+        if (!on) SahraSpeech.get(mActivity).stop();
         updateVoiceIcon();
     }
 
@@ -475,17 +473,7 @@ public class SahraUi {
         if (!voiceReply(mActivity)) return;
         final String clean = speakable(text);
         if (clean.isEmpty()) return;
-        if (mTts == null) {
-            mTts = new android.speech.tts.TextToSpeech(mActivity.getApplicationContext(), status -> {
-                mTtsReady = status == android.speech.tts.TextToSpeech.SUCCESS;
-                if (mTtsReady) {
-                    mTts.setLanguage(new Locale("tr", "TR"));
-                    mTts.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "sahra");
-                }
-            });
-        } else if (mTtsReady) {
-            mTts.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "sahra");
-        }
+        SahraSpeech.get(mActivity).speak(clean);
     }
 
     private void click(int id, Runnable r) {

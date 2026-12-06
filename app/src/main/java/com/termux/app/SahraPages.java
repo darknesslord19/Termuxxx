@@ -458,6 +458,104 @@ public class SahraPages {
         toast("Kopyalandı");
     }
 
+    /** Drawer to choose the speaking voice, speed and pitch, with a listen button. */
+    private void showVoiceSheet() {
+        final LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final SahraSpeech sp = SahraSpeech.get(mActivity);
+        final TextView loading = muted("Sesler yükleniyor…", 13);
+        col.addView(loading);
+        final com.google.android.material.bottomsheet.BottomSheetDialog dlg = SahraDialog.sheet(mActivity, "Ses ayarı", col);
+        dlg.setOnDismissListener(d -> sp.stop());
+
+        sp.loadVoices(mActivity, voices -> {
+            col.removeAllViews();
+            final String test = "Merhaba, ben Sahra. Bugün sana nasıl yardımcı olabilirim?";
+
+            col.addView(label("Konuşma hızı"));
+            final TextView rl = muted("", 12);
+            final android.widget.SeekBar rate = new android.widget.SeekBar(mActivity);
+            rate.setMax(100);
+            rate.setProgress((int) ((SahraSpeech.rate(mActivity) - 0.5f) * 100));
+            col.addView(rl);
+            col.addView(rate);
+            col.addView(label("Ses tonu"));
+            final TextView pl = muted("", 12);
+            final android.widget.SeekBar pitch = new android.widget.SeekBar(mActivity);
+            pitch.setMax(100);
+            pitch.setProgress((int) ((SahraSpeech.pitch(mActivity) - 0.7f) / 0.8f * 100));
+            col.addView(pl);
+            col.addView(pitch);
+            final Runnable labels = () -> {
+                rl.setText(String.format(java.util.Locale.US, "%.2fx", 0.5f + rate.getProgress() / 100f));
+                pl.setText(String.format(java.util.Locale.US, "%.2f", 0.7f + pitch.getProgress() / 100f * 0.8f));
+            };
+            labels.run();
+            android.widget.SeekBar.OnSeekBarChangeListener l = new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(android.widget.SeekBar s, int p, boolean user) {
+                    labels.run();
+                }
+
+                @Override
+                public void onStartTrackingTouch(android.widget.SeekBar s) {
+                }
+
+                @Override
+                public void onStopTrackingTouch(android.widget.SeekBar s) {
+                    SahraSpeech.setRatePitch(mActivity, 0.5f + rate.getProgress() / 100f, 0.7f + pitch.getProgress() / 100f * 0.8f);
+                    sp.speakWith(test, null);
+                }
+            };
+            rate.setOnSeekBarChangeListener(l);
+            pitch.setOnSeekBarChangeListener(l);
+
+            col.addView(label("Sesler (" + voices.size() + ")"));
+            if (voices.isEmpty()) {
+                col.addView(muted("Türkçe ses bulunamadı. Aşağıdan ses indir.", 13));
+            }
+            String cur = SahraSpeech.voiceName(mActivity);
+            int n = 0;
+            for (final android.speech.tts.Voice v : voices) {
+                n++;
+                boolean on = v.getName().equals(cur) || (cur.isEmpty() && n == 1);
+                String q = v.getQuality() >= android.speech.tts.Voice.QUALITY_VERY_HIGH ? "çok yüksek kalite"
+                    : v.getQuality() >= android.speech.tts.Voice.QUALITY_HIGH ? "yüksek kalite" : "normal kalite";
+                String code = v.getName().replace("tr-tr-x-", "").replace("tr-TR-", "");
+                String sub = q + (v.isNetworkConnectionRequired() ? " · internet gerekir" : " · çevrimdışı") + " · " + code;
+                LinearLayout card = new LinearLayout(mActivity);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(16), dp(10), dp(16), dp(10));
+                card.setBackground(on ? SahraTheme.accent(mActivity, 14) : SahraTheme.shape(mActivity, pal().surface, pal().border, 14));
+                TextView t = text((on ? "✓ " : "") + "Ses " + n, 15, SahraTheme.TEXT);
+                t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                card.addView(t);
+                card.addView(muted(sub, 12));
+                card.setOnClickListener(x -> {
+                    SahraSpeech.setVoiceName(mActivity, v.getName());
+                    sp.speakWith(test, v.getName());
+                    dlg.dismiss();
+                    mActivity.runOnUiThread(this::showVoiceSheet);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+                col.addView(card, lp);
+            }
+            col.addView(muted("Bir sese dokununca örnek cümleyi okur ve onu seçer. Telefon sesin kadın mı erkek mi olduğunu bildirmiyor, dinleyerek seç.", 12));
+            col.addView(wideBtn("Daha fazla / daha doğal ses indir", false, () -> {
+                try {
+                    mActivity.startActivity(new android.content.Intent("com.android.settings.TTS_SETTINGS"));
+                } catch (Exception e) {
+                    try {
+                        mActivity.startActivity(new android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+                    } catch (Exception e2) {
+                        toast("Telefon ayarları > Ek ayarlar > Metin okuma bölümüne bak");
+                    }
+                }
+            }));
+        });
+    }
+
     /** Drawer to pick the terminal background and text colour, with a live preview. */
     private void showTermColorsSheet() {
         LinearLayout col = new LinearLayout(mActivity);
@@ -653,6 +751,7 @@ public class SahraPages {
         list.addView(label("Sahra'nın karakteri"));
         list.addView(item("Kişilik ve hafıza", SahraMemory.list().size() + " şey hatırlıyor · kişiliği sen yazarsın", "Aç", this::showMemory));
         final boolean vr = SahraUi.voiceReply(mActivity);
+        list.addView(item("Ses ayarı", "Ses, konuşma hızı ve ton seç · önce dinle", "Seç", this::showVoiceSheet));
         list.addView(item("Sesli yanıt", vr ? "Açık · Sahra cevaplarını sesli okur" : "Kapalı · Mikrofon düğmesi her zaman çalışır", vr ? "Kapat" : "Aç", () -> {
             mUi.setVoiceReply(!vr);
             showSettings();
