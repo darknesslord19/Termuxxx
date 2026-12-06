@@ -127,6 +127,52 @@ public final class SahraDialog {
         return d;
     }
 
+    public interface FileAction {
+        void on(String action, String name);
+    }
+
+    /** The "file received" dialog: name field plus Save / Edit / Run / Open folder / Cancel. */
+    public static void fileSave(Context c, String folder, String name, boolean runnable, FileAction cb) {
+        SahraTheme.Palette p = SahraTheme.get(c);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(c);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int m = SahraTheme.dp(c, 20);
+        box.setPadding(m, SahraTheme.dp(c, 6), m, SahraTheme.dp(c, 4));
+
+        final EditText e = new EditText(c);
+        e.setText(name == null ? "" : name);
+        e.setSingleLine(true);
+        e.setTextColor(SahraTheme.TEXT);
+        e.setInputType(InputType.TYPE_CLASS_TEXT);
+        e.setPadding(SahraTheme.dp(c, 12), 0, SahraTheme.dp(c, 12), 0);
+        e.setMinHeight(SahraTheme.dp(c, 44));
+        e.setBackground(SahraTheme.shape(c, p.mid, p.border, 10));
+        box.addView(e, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final AlertDialog[] d = new AlertDialog[1];
+        String[][] acts = runnable
+            ? new String[][]{{"run", "Kaydet ve çalıştır"}, {"edit", "Düzenle"}, {"save", "Sadece kaydet"}, {"open", "Klasörü aç"}}
+            : new String[][]{{"edit", "Düzenle"}, {"save", "Sadece kaydet"}, {"open", "Klasörü aç"}};
+        for (final String[] a : acts) {
+            TextView b = new TextView(c);
+            b.setText(a[1]);
+            b.setTextSize(14f);
+            b.setTextColor(SahraTheme.TEXT);
+            b.setGravity(android.view.Gravity.CENTER);
+            b.setBackground(a[0].equals(acts[0][0]) ? SahraTheme.accent(c, 12) : SahraTheme.shape(c, p.surface, p.border, 12));
+            b.setOnClickListener(v -> {
+                d[0].dismiss();
+                cb.on(a[0], e.getText().toString().trim());
+            });
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, SahraTheme.dp(c, 44));
+            lp.setMargins(0, SahraTheme.dp(c, 8), 0, 0);
+            box.addView(b, lp);
+        }
+        d[0] = show(builder(c).setTitle("Dosya kaydet · " + folder).setView(box)
+            .setNegativeButton("İptal", (dd, w) -> cb.on("cancel", ""))
+            .setOnCancelListener(dd -> cb.on("cancel", "")));
+    }
+
     public static void confirm(Context c, String title, String message, String okLabel, Runnable yes) {
         show(builder(c).setTitle(title).setMessage(message)
             .setPositiveButton(okLabel, (d, w) -> yes.run())

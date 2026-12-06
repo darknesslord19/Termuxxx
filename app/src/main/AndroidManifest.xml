@@ -110,6 +110,7 @@
 
         <activity
             android:name=".app.api.file.FileReceiverActivity"
+            android:theme="@style/Theme.SahraReceiver"
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true"

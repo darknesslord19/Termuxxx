@@ -46,4 +46,10 @@
         <item name="extraKeysButtonActiveBackgroundColor">@color/sahra_accent</item>
     </style>
 
+    <style name="Theme.SahraReceiver" parent="Theme.TermuxApp.DayNight.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

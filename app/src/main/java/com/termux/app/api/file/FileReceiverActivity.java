@@ -160,42 +160,73 @@ public class FileReceiverActivity extends AppCompatActivity {
     }
 
     void promptNameAndSave(final InputStream in, final String attachmentFileName) {
-        TextInputDialogUtils.textInput(this, R.string.title_file_received, attachmentFileName,
-            R.string.action_file_received_edit, text -> {
-                File outFile = saveStreamWithName(in, text);
-                if (outFile == null) return;
-
-                final File editorProgramFile = new File(EDITOR_PROGRAM);
-                if (!editorProgramFile.isFile()) {
-                    showErrorDialogAndQuit("The following file does not exist:\n$HOME/bin/termux-file-editor\n\n"
-                        + "Create this file as a script or a symlink - it will be called with the received file as only argument.");
-                    return;
-                }
-
-                // Do this for the user if necessary:
-                //noinspection ResultOfMethodCallIgnored
-                editorProgramFile.setExecutable(true);
-
-                final Uri scriptUri = UriUtils.getFileUri(EDITOR_PROGRAM);
-
-                Intent executeIntent = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE, scriptUri);
-                executeIntent.setClass(FileReceiverActivity.this, TermuxService.class);
-                executeIntent.putExtra(TERMUX_SERVICE.EXTRA_ARGUMENTS, new String[]{outFile.getAbsolutePath()});
-                startService(executeIntent);
+        final String lower = attachmentFileName == null ? "" : attachmentFileName.toLowerCase(java.util.Locale.ROOT);
+        boolean runnable = lower.endsWith(".py") || lower.endsWith(".sh") || lower.endsWith(".js");
+        com.termux.app.SahraDialog.fileSave(this, "~/downloads/", attachmentFileName, runnable, (action, name) -> {
+            if (action.equals("cancel")) {
                 finish();
-            },
-            R.string.action_file_received_open_directory, text -> {
-                if (saveStreamWithName(in, text) == null) return;
+                return;
+            }
+            File outFile = saveStreamWithName(in, name);
+            if (outFile == null) return;
+            switch (action) {
+                case "open":
+                    runInTermux(null, null, true);
+                    break;
+                case "run":
+                    runScript(outFile);
+                    break;
+                case "edit":
+                    editFile(outFile);
+                    break;
+                default:
+                    android.widget.Toast.makeText(this, "Kaydedildi: " + outFile.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
+                    finish();
+            }
+        });
+    }
 
-                Intent executeIntent = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE);
-                executeIntent.putExtra(TERMUX_SERVICE.EXTRA_WORKDIR, TERMUX_RECEIVEDIR);
-                executeIntent.setClass(FileReceiverActivity.this, TermuxService.class);
-                startService(executeIntent);
-                finish();
-            },
-            android.R.string.cancel, text -> finish(), dialog -> {
-                if (mFinishOnDismissNameDialog) finish();
-            });
+    /** Opens Termux and runs a program (null = just a shell) in the receive folder. */
+    private void runInTermux(String exe, String[] args, boolean openActivity) {
+        Intent executeIntent = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE);
+        if (exe != null) executeIntent.setData(UriUtils.getFileUri(exe));
+        if (args != null) executeIntent.putExtra(TERMUX_SERVICE.EXTRA_ARGUMENTS, args);
+        executeIntent.putExtra(TERMUX_SERVICE.EXTRA_WORKDIR, TERMUX_RECEIVEDIR);
+        executeIntent.setClass(FileReceiverActivity.this, TermuxService.class);
+        startService(executeIntent);
+        if (openActivity) {
+            Intent open = new Intent(this, com.termux.app.TermuxActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(open);
+        }
+        finish();
+    }
+
+    private void editFile(File outFile) {
+        File custom = new File(EDITOR_PROGRAM);
+        if (custom.isFile()) {
+            //noinspection ResultOfMethodCallIgnored
+            custom.setExecutable(true);
+            runInTermux(EDITOR_PROGRAM, new String[]{outFile.getAbsolutePath()}, true);
+            return;
+        }
+        File nano = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/nano");
+        if (!nano.isFile()) {
+            showErrorDialogAndQuit("Düzenleyici bulunamadı. Termux'ta şunu yaz:\n\npkg install nano");
+            return;
+        }
+        runInTermux(nano.getAbsolutePath(), new String[]{outFile.getAbsolutePath()}, true);
+    }
+
+    private void runScript(File outFile) {
+        String n = outFile.getName().toLowerCase(java.util.Locale.ROOT);
+        String prog = n.endsWith(".py") ? "python" : n.endsWith(".js") ? "node" : "bash";
+        File exe = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/" + prog);
+        if (!exe.isFile()) {
+            showErrorDialogAndQuit(prog + " kurulu değil. Termux'ta şunu yaz:\n\npkg install " + (prog.equals("node") ? "nodejs" : prog));
+            return;
+        }
+        runInTermux(exe.getAbsolutePath(), new String[]{outFile.getAbsolutePath()}, true);
     }
 
     public File saveStreamWithName(InputStream in, String attachmentFileName) {
