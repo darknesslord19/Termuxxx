@@ -126,8 +126,8 @@ public class SahraUi {
         int[] pillIds = {R.id.btn_theme, R.id.btn_font_minus, R.id.btn_font_plus, R.id.btn_refresh,
             R.id.ide_drawer, R.id.ide_add, R.id.ide_close, R.id.ide_full, R.id.chat_clear,
             R.id.chat_provider, R.id.chat_connections,
-            R.id.files_home, R.id.files_up, R.id.files_phone,
-            R.id.toggle_keyboard_button, R.id.new_session_button, R.id.failsafe_session_button};
+            R.id.files_projects, R.id.files_home, R.id.files_up, R.id.files_phone,
+            R.id.toggle_keyboard_button, R.id.new_session_button, R.id.failsafe_session_button, R.id.projects_button};
         for (int id : pillIds) mPills.add((TextView) mActivity.findViewById(id));
         int[] accentIds = {R.id.ide_send, R.id.chat_send, R.id.files_open_terminal};
         for (int id : accentIds) mAccentButtons.add((TextView) mActivity.findViewById(id));
@@ -165,6 +165,10 @@ public class SahraUi {
             });
         });
         mHandler.post(mSessionLoop);
+        mActivity.findViewById(R.id.projects_button).setOnClickListener(v -> {
+            mDrawer.closeDrawers();
+            mPages.showProjects();
+        });
     }
 
     private final Runnable mSessionLoop = new Runnable() {
@@ -205,6 +209,24 @@ public class SahraUi {
     void openDrawer() {
         showTab(TAB_IDE);
         mDrawer.openDrawer(Gravity.LEFT);
+    }
+
+    void openInTerminal(File dir) {
+        if (mPages.isOpen()) mPages.close();
+        if (writeToSession("cd '" + dir.getAbsolutePath().replace("'", "'\\''") + "'\r")) showTab(TAB_IDE);
+    }
+
+    void openInTerminalWithCommand(File dir, String cmd) {
+        openInTerminal(dir);
+        mIdeCommand.setText(cmd);
+        mIdeCommand.setSelection(cmd.length());
+        toast("Komut kutuda, çalıştırılmadı");
+    }
+
+    void openInFiles(File dir) {
+        if (mPages.isOpen()) mPages.close();
+        mDir = dir;
+        showTab(TAB_FILES);
     }
 
     /** Puts a command into the Termux command box and switches there. It is never run automatically. */
@@ -264,6 +286,7 @@ public class SahraUi {
             addBubble("✦ Sohbet temizlendi.", false);
         });
 
+        click(R.id.files_projects, () -> mPages.showProjects());
         click(R.id.files_home, () -> {
             File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
             loadDir(home.isDirectory() ? home : mActivity.getFilesDir());

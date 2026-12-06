@@ -54,7 +54,9 @@ public class SahraPages {
 
     void refresh() {
         if (mPage == null) return;
-        if (mPage.equals("connections")) showConnections(); else showSettings();
+        if (mPage.equals("connections")) showConnections();
+        else if (mPage.equals("projects")) showProjects();
+        else showSettings();
     }
 
     // ---------------------------------------------------------------- pages
@@ -84,6 +86,125 @@ public class SahraPages {
         if (mSeg == SEG_API) buildApi(list);
         else if (mSeg == SEG_CLI) buildCli(list);
         else buildMcp(list);
+    }
+
+    void showProjects() {
+        mPage = "projects";
+        LinearLayout list = begin("Projeler");
+        list.addView(muted("Ana dizindeki klasörler ve eklediğin yollar. Bir projeye dokununca seçenekleri açılır.", 12), matchWrap(0, 0, 0, dp(8)));
+        java.io.File home = new java.io.File(com.termux.shared.termux.TermuxConstants.TERMUX_HOME_DIR_PATH);
+        List<java.io.File> dirs = new ArrayList<>();
+        java.io.File[] kids = home.listFiles();
+        if (kids != null) for (java.io.File f : kids) {
+            if (f.isDirectory() && !f.getName().startsWith(".") && !f.getName().equals("storage")) dirs.add(f);
+        }
+        android.content.SharedPreferences sp = mActivity.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE);
+        final java.util.Set<String> extra = new java.util.TreeSet<>(sp.getStringSet("project_paths", new java.util.HashSet<String>()));
+        for (String p : extra) {
+            java.io.File f = new java.io.File(p);
+            if (f.isDirectory() && !dirs.contains(f)) dirs.add(f);
+        }
+        Collections.sort(dirs, (a, b) -> {
+            int sa = projectKinds(a).isEmpty() ? 1 : 0, sb = projectKinds(b).isEmpty() ? 1 : 0;
+            if (sa != sb) return sa - sb;
+            return a.getName().compareToIgnoreCase(b.getName());
+        });
+        if (dirs.isEmpty()) list.addView(muted("Henüz klasör yok. Termux'ta bir klasör oluşturunca burada görünür.", 13));
+        for (final java.io.File d : dirs) {
+            final String kinds = projectKinds(d);
+            LinearLayout card = card();
+            LinearLayout head = row();
+            LinearLayout names = new LinearLayout(mActivity);
+            names.setOrientation(LinearLayout.VERTICAL);
+            names.addView(bold(d.getName(), 16));
+            names.addView(muted(d.getAbsolutePath().replace(home.getAbsolutePath(), "~"), 11));
+            head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (!kinds.isEmpty()) head.addView(tag(kinds, true));
+            card.addView(head);
+            head.setOnClickListener(v -> {
+                mExpanded = mExpanded.equals(d.getPath()) ? "" : d.getPath();
+                showProjects();
+            });
+            if (mExpanded.equals(d.getPath())) {
+                LinearLayout btns = row();
+                btns.addView(smallBtn("Terminalde aç", true, () -> mUi.openInTerminal(d)));
+                btns.addView(smallBtn("Dosyalar", false, () -> mUi.openInFiles(d)));
+                if (extra.contains(d.getPath())) btns.addView(smallBtn("Listeden çıkar", false, () -> {
+                    extra.remove(d.getPath());
+                    sp.edit().putStringSet("project_paths", extra).apply();
+                    showProjects();
+                }));
+                card.addView(btns, matchWrap(0, dp(8), 0, 0));
+                List<String> cmds = suggestions(d);
+                if (!cmds.isEmpty()) {
+                    card.addView(muted("Önerilen komutlar (kutuya konur, çalıştırılmaz)", 11), matchWrap(0, dp(10), 0, dp(4)));
+                    LinearLayout cr = row();
+                    android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(mActivity);
+                    hs.setHorizontalScrollBarEnabled(false);
+                    for (final String c : cmds) cr.addView(smallBtn(c, false, () -> mUi.openInTerminalWithCommand(d, c)));
+                    hs.addView(cr);
+                    card.addView(hs);
+                }
+            }
+            list.addView(card, cardLp());
+        }
+        list.addView(label("Klasör ekle"));
+        final EditText path = field("/data/data/com.termux/files/home/nexus", "", false);
+        list.addView(path, fieldLp());
+        list.addView(smallBtn("Ekle", true, () -> {
+            java.io.File f = new java.io.File(path.getText().toString().trim());
+            if (!f.isDirectory()) {
+                toast("Klasör bulunamadı");
+                return;
+            }
+            extra.add(f.getAbsolutePath());
+            sp.edit().putStringSet("project_paths", extra).apply();
+            showProjects();
+        }), matchWrap(0, dp(6), 0, dp(24)));
+    }
+
+    private static boolean has(java.io.File d, String n) {
+        return new java.io.File(d, n).exists();
+    }
+
+    private String projectKinds(java.io.File d) {
+        List<String> k = new ArrayList<>();
+        if (has(d, ".git")) k.add("git");
+        if (has(d, "package.json")) k.add("node");
+        if (has(d, "requirements.txt") || has(d, "pyproject.toml") || has(d, "main.py") || has(d, "app.py")) k.add("python");
+        if (has(d, "Cargo.toml")) k.add("rust");
+        if (has(d, "go.mod")) k.add("go");
+        if (has(d, "Makefile")) k.add("make");
+        return android.text.TextUtils.join(" · ", k);
+    }
+
+    private List<String> suggestions(java.io.File d) {
+        List<String> c = new ArrayList<>();
+        if (has(d, ".git")) c.add("git status");
+        if (has(d, "package.json")) {
+            c.add("npm install");
+            try {
+                java.io.File pj = new java.io.File(d, "package.json");
+                String txt = new String(java.nio.file.Files.readAllBytes(pj.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                org.json.JSONObject scripts = new org.json.JSONObject(txt).optJSONObject("scripts");
+                if (scripts != null) {
+                    java.util.Iterator<String> it = scripts.keys();
+                    int n = 0;
+                    while (it.hasNext() && n++ < 6) {
+                        String s = it.next();
+                        c.add(s.equals("start") ? "npm start" : "npm run " + s);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (has(d, "requirements.txt")) c.add("pip install -r requirements.txt");
+        if (has(d, "main.py")) c.add("python main.py");
+        if (has(d, "app.py")) c.add("python app.py");
+        if (has(d, "Cargo.toml")) c.add("cargo run");
+        if (has(d, "Makefile")) c.add("make");
+        c.add("ls -la");
+        return c;
     }
 
     void showSettings() {
@@ -127,6 +248,9 @@ public class SahraPages {
             if (b != null) b.performClick();
         }));
         list.addView(item("Yazı boyutu", "Üst çubuktaki A− / A+ düğmeleri aktif sekmeyi büyütür", null, null));
+
+        list.addView(label("Projeler"));
+        list.addView(item("Projeler", "Termux'taki projelerin listesi", "Aç", this::showProjects));
 
         list.addView(label("Yapay zekâ"));
         list.addView(item("Bağlantılar", "API anahtarları, CLI araçları ve MCP sunucuları", "Aç", this::showConnections));
