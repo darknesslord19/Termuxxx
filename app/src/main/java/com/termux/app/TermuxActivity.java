@@ -637,23 +637,41 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         TerminalSession currentSession = getCurrentSession();
         if (currentSession == null) return;
 
-        boolean autoFillEnabled = mTerminalView.isAutoFillEnabled();
+        showTerminalMenu(currentSession);
+    }
 
-        menu.add(Menu.NONE, CONTEXT_MENU_SELECT_URL_ID, Menu.NONE, R.string.action_select_url);
-        menu.add(Menu.NONE, CONTEXT_MENU_SHARE_TRANSCRIPT_ID, Menu.NONE, R.string.action_share_transcript);
+    /** The terminal's long-press menu as a themed Turkish drawer. */
+    private void showTerminalMenu(final TerminalSession session) {
+        boolean autoFill = mTerminalView.isAutoFillEnabled();
+        java.util.List<SahraDialog.Row> rows = new java.util.ArrayList<>();
+        rows.add(new SahraDialog.Row("Programı durdur (" + session.getPid() + ")", "Çalışan programı zorla kapatır",
+            true, session.isRunning(), null, () -> handleContextAction(CONTEXT_MENU_KILL_PROCESS_ID)));
+        rows.add(new SahraDialog.Row("Ekranı sıfırla", "Bozulan terminal görüntüsünü düzeltir",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_RESET_TERMINAL_ID)));
+        rows.add(new SahraDialog.Row("Bağlantı seç", "Ekrandaki bağlantıları aç veya kopyala",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_SELECT_URL_ID)));
+        rows.add(new SahraDialog.Row("Çıktıyı paylaş", "Terminaldeki tüm yazıyı gönder",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_SHARE_TRANSCRIPT_ID)));
         if (!DataUtils.isNullOrEmpty(mTerminalView.getStoredSelectedText()))
-            menu.add(Menu.NONE, CONTEXT_MENU_SHARE_SELECTED_TEXT, Menu.NONE, R.string.action_share_selected_text);
-        if (autoFillEnabled)
-            menu.add(Menu.NONE, CONTEXT_MENU_AUTOFILL_USERNAME, Menu.NONE, R.string.action_autofill_username);
-        if (autoFillEnabled)
-            menu.add(Menu.NONE, CONTEXT_MENU_AUTOFILL_PASSWORD, Menu.NONE, R.string.action_autofill_password);
-        menu.add(Menu.NONE, CONTEXT_MENU_RESET_TERMINAL_ID, Menu.NONE, R.string.action_reset_terminal);
-        menu.add(Menu.NONE, CONTEXT_MENU_KILL_PROCESS_ID, Menu.NONE, getResources().getString(R.string.action_kill_process, getCurrentSession().getPid())).setEnabled(currentSession.isRunning());
-        menu.add(Menu.NONE, CONTEXT_MENU_STYLING_ID, Menu.NONE, R.string.action_style_terminal);
-        menu.add(Menu.NONE, CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON, Menu.NONE, R.string.action_toggle_keep_screen_on).setCheckable(true).setChecked(mPreferences.shouldKeepScreenOn());
-        menu.add(Menu.NONE, CONTEXT_MENU_HELP_ID, Menu.NONE, R.string.action_open_help);
-        menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_settings);
-        menu.add(Menu.NONE, CONTEXT_MENU_REPORT_ID, Menu.NONE, R.string.action_report_issue);
+            rows.add(new SahraDialog.Row("Seçili yazıyı paylaş", "Sadece seçtiğin kısmı gönder",
+                false, true, null, () -> handleContextAction(CONTEXT_MENU_SHARE_SELECTED_TEXT)));
+        if (autoFill) {
+            rows.add(new SahraDialog.Row("Kullanıcı adını doldur", "Şifre yöneticisinden",
+                false, true, null, () -> handleContextAction(CONTEXT_MENU_AUTOFILL_USERNAME)));
+            rows.add(new SahraDialog.Row("Şifreyi doldur", "Şifre yöneticisinden",
+                false, true, null, () -> handleContextAction(CONTEXT_MENU_AUTOFILL_PASSWORD)));
+        }
+        rows.add(new SahraDialog.Row("Ekran açık kalsın", "Terminal açıkken ekran kararmasın",
+            false, true, mPreferences.shouldKeepScreenOn(), () -> handleContextAction(CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON)));
+        rows.add(new SahraDialog.Row("Termux ayarları", "Resmi Termux ayar sayfası",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_SETTINGS_ID)));
+        rows.add(new SahraDialog.Row("Termux stili", "Termux'un kendi renk ve yazı tipi seçimi",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_STYLING_ID)));
+        rows.add(new SahraDialog.Row("Yardım", "Termux yardım sayfası",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_HELP_ID)));
+        rows.add(new SahraDialog.Row("Hata bildir", "Çıktıyla birlikte hata raporu hazırla",
+            false, true, null, () -> handleContextAction(CONTEXT_MENU_REPORT_ID)));
+        SahraDialog.menuSheet(this, "Terminal", rows).setOnDismissListener(d -> mTerminalView.onContextMenuClosed(null));
     }
 
     /** Hook system menu to show context menu instead. */
@@ -665,9 +683,14 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     @Override
     public boolean onContextItemSelected(MenuItem item) {
+        if (handleContextAction(item.getItemId())) return true;
+        return super.onContextItemSelected(item);
+    }
+
+    private boolean handleContextAction(int id) {
         TerminalSession session = getCurrentSession();
 
-        switch (item.getItemId()) {
+        switch (id) {
             case CONTEXT_MENU_SELECT_URL_ID:
                 mTermuxTerminalViewClient.showUrlSelection();
                 return true;
@@ -705,7 +728,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 mTermuxTerminalViewClient.reportIssueFromTranscript();
                 return true;
             default:
-                return super.onContextItemSelected(item);
+                return false;
         }
     }
 

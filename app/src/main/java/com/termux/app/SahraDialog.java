@@ -173,6 +173,63 @@ public final class SahraDialog {
             .setOnCancelListener(dd -> cb.on("cancel", "")));
     }
 
+    public static final class Row {
+        final String title;
+        final String sub;
+        final boolean danger;
+        final boolean enabled;
+        final Boolean checked;
+        final Runnable action;
+
+        public Row(String title, String sub, boolean danger, boolean enabled, Boolean checked, Runnable action) {
+            this.title = title;
+            this.sub = sub;
+            this.danger = danger;
+            this.enabled = enabled;
+            this.checked = checked;
+            this.action = action;
+        }
+    }
+
+    /** A drawer with a list of actions, each with a title and a small description. */
+    public static com.google.android.material.bottomsheet.BottomSheetDialog menuSheet(Context c, String title, java.util.List<Row> rows) {
+        SahraTheme.Palette p = SahraTheme.get(c);
+        android.widget.LinearLayout col = new android.widget.LinearLayout(c);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final com.google.android.material.bottomsheet.BottomSheetDialog[] d = new com.google.android.material.bottomsheet.BottomSheetDialog[1];
+        for (final Row r : rows) {
+            android.widget.LinearLayout card = new android.widget.LinearLayout(c);
+            card.setOrientation(android.widget.LinearLayout.VERTICAL);
+            card.setPadding(SahraTheme.dp(c, 16), SahraTheme.dp(c, 11), SahraTheme.dp(c, 16), SahraTheme.dp(c, 11));
+            card.setBackground(SahraTheme.shape(c, p.surface, r.danger ? 0xFF8E2B2B : p.border, 14));
+            TextView t = new TextView(c);
+            t.setText((r.checked != null ? (r.checked ? "☑  " : "☐  ") : "") + r.title);
+            t.setTextSize(15f);
+            t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            t.setTextColor(r.danger ? 0xFFFF8A80 : SahraTheme.TEXT);
+            card.addView(t);
+            if (r.sub != null && !r.sub.isEmpty()) {
+                TextView s = new TextView(c);
+                s.setText(r.sub);
+                s.setTextSize(12f);
+                s.setTextColor(SahraTheme.MUTED);
+                card.addView(s);
+            }
+            card.setAlpha(r.enabled ? 1f : 0.4f);
+            if (r.enabled) {
+                card.setOnClickListener(v -> {
+                    r.action.run();
+                    d[0].dismiss();
+                });
+            }
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(SahraTheme.dp(c, 2), SahraTheme.dp(c, 4), SahraTheme.dp(c, 2), SahraTheme.dp(c, 4));
+            col.addView(card, lp);
+        }
+        d[0] = sheet(c, title, col);
+        return d[0];
+    }
+
     public static void confirm(Context c, String title, String message, String okLabel, Runnable yes) {
         show(builder(c).setTitle(title).setMessage(message)
             .setPositiveButton(okLabel, (d, w) -> yes.run())
