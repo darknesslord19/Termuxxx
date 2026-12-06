@@ -169,6 +169,7 @@ public class SahraUi {
             (TextView) mActivity.findViewById(R.id.nav_files)};
 
         setupClicks();
+        applyTitleStyle();
         mSessionName.setOnClickListener(v -> {
             TermuxTerminalSessionActivityClient c = mActivity.getTermuxTerminalSessionClient();
             TerminalSession cur = mActivity.getCurrentSession();
@@ -373,6 +374,20 @@ public class SahraUi {
     }
 
     /** Label with a small icon right before the text, centred together (like the old "⌨ Klavye" look). */
+    /** Styles the header title: Orbitron with a soft glow (default) or Montserrat in spaced capitals. */
+    void applyTitleStyle() {
+        if (mTitle == null) return;
+        String id = SahraFonts.titleStyle(mActivity);
+        boolean orb = id.equals(SahraFonts.TITLE_ORBITRON);
+        mTitle.setTypeface(SahraFonts.title(mActivity, id));
+        mTitle.setTextSize(orb ? 24f : 22f);
+        mTitle.setAllCaps(!orb);
+        mTitle.setLetterSpacing(orb ? 0.10f : 0.30f);
+        mTitle.setTextColor(orb ? 0xFFFFFFFF : SahraTheme.TEXT);
+        if (orb) mTitle.setShadowLayer(dp(9), 0, 0, SahraTheme.get(mActivity).accL);
+        else mTitle.setShadowLayer(0, 0, 0, 0);
+    }
+
     private void setIconLabel(int id, int drawable, String label) {
         TextView t = (TextView) mActivity.findViewById(id);
         android.graphics.drawable.Drawable d = mActivity.getDrawable(drawable).mutate();
@@ -997,6 +1012,7 @@ public class SahraUi {
 
     void applyTheme() {
         SahraTheme.Palette p = pal();
+        applyTitleStyle();
         mRoot.setBackground(SahraTheme.background(mActivity));
         mDrawerView.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{p.top, p.mid, p.bottom}));

@@ -91,6 +91,40 @@ public final class SahraFonts {
         return t != null ? t : fallback;
     }
 
+    // ---------------------------------------------------------------- header title
+
+    public static final String TITLE_ORBITRON = "orbitron";
+    public static final String TITLE_MONTSERRAT = "montserrat";
+
+    public static String titleStyle(Context c) {
+        return prefs(c).getString("title_style", TITLE_ORBITRON);
+    }
+
+    public static void setTitleStyle(Context c, String id) {
+        prefs(c).edit().putString("title_style", id).apply();
+    }
+
+    private static final Map<String, Typeface> TITLE_CACHE = new HashMap<>();
+
+    /** The header title typeface: Orbitron (bold) or Montserrat (semi-bold). */
+    public static synchronized Typeface title(Context c, String id) {
+        Typeface t = TITLE_CACHE.get(id);
+        if (t != null) return t;
+        boolean orb = id.equals(TITLE_ORBITRON);
+        String path = "fonts/title_" + (orb ? "orbitron" : "montserrat") + ".ttf";
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                t = new Typeface.Builder(c.getAssets(), path)
+                    .setFontVariationSettings(orb ? "'wght' 700" : "'wght' 600").build();
+            }
+            if (t == null) t = Typeface.createFromAsset(c.getAssets(), path);
+            TITLE_CACHE.put(id, t);
+            return t;
+        } catch (Exception e) {
+            return Typeface.DEFAULT_BOLD;
+        }
+    }
+
     // ---------------------------------------------------------------- terminal padding
 
     public static int terminalPadding(Context c) {

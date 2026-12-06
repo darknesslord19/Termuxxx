@@ -538,6 +538,28 @@ public class SahraPages {
         }
         list.addView(themes);
 
+        list.addView(label("Başlık yazısı"));
+        LinearLayout ts = row();
+        final String curTitle = SahraFonts.titleStyle(mActivity);
+        String[][] tl = {{SahraFonts.TITLE_ORBITRON, "Orbitron (varsayılan)"}, {SahraFonts.TITLE_MONTSERRAT, "Montserrat"}};
+        for (final String[] t : tl) {
+            boolean on = t[0].equals(curTitle);
+            TextView b = text((on ? "✓ " : "") + t[1], 14, SahraTheme.TEXT);
+            b.setGravity(Gravity.CENTER);
+            b.setSingleLine(true);
+            b.setTypeface(SahraFonts.title(mActivity, t[0]));
+            b.setBackground(on ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+            b.setOnClickListener(v -> {
+                SahraFonts.setTitleStyle(mActivity, t[0]);
+                mUi.applyTitleStyle();
+                showSettings();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+            ts.addView(b, lp);
+        }
+        list.addView(ts);
+
         list.addView(label("Sahra'nın karakteri"));
         list.addView(item("Kişilik ve hafıza", SahraMemory.list().size() + " şey hatırlıyor · kişiliği sen yazarsın", "Aç", this::showMemory));
         final boolean vr = SahraUi.voiceReply(mActivity);
