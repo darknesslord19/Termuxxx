@@ -107,7 +107,30 @@ public class SahraUi {
         mDensity = activity.getResources().getDisplayMetrics().density;
     }
 
+    /** Server mode: keeps the CPU and Wi-Fi awake (service wake lock) so background programs stay alive. */
+    static boolean keepAlive(android.content.Context c) {
+        return c.getSharedPreferences("sahra_prefs", android.content.Context.MODE_PRIVATE).getBoolean("keep_alive", false);
+    }
+
+    void setKeepAlive(boolean on) {
+        mActivity.getSharedPreferences("sahra_prefs", android.content.Context.MODE_PRIVATE).edit().putBoolean("keep_alive", on).apply();
+        sendWakeAction(on);
+    }
+
+    private void sendWakeAction(boolean on) {
+        try {
+            android.content.Intent i = new android.content.Intent(mActivity, TermuxService.class);
+            i.setAction(on ? com.termux.shared.termux.TermuxConstants.TERMUX_APP.TERMUX_SERVICE.ACTION_WAKE_LOCK
+                : com.termux.shared.termux.TermuxConstants.TERMUX_APP.TERMUX_SERVICE.ACTION_WAKE_UNLOCK);
+            mActivity.startService(i);
+        } catch (Exception ignored) {
+        }
+    }
+
     public void init() {
+        if (keepAlive(mActivity)) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sendWakeAction(true), 1500);
+        }
         mRoot = mActivity.findViewById(R.id.activity_termux_root_view);
         mHeader = mActivity.findViewById(R.id.sahra_header);
         mNav = mActivity.findViewById(R.id.sahra_bottom_nav);

@@ -503,6 +503,30 @@ public class SahraPages {
         list.addView(label("Yardım"));
         list.addView(item("Kılavuz", "Termux komutları, kopyalanabilir", "Aç", this::showGuide));
 
+        list.addView(label("Arka plan"));
+        final boolean ka = SahraUi.keepAlive(mActivity);
+        list.addView(item("Sunucu modu", (ka ? "Açık" : "Kapalı") + " · Sen Termux'u kapatana kadar işlemler (nexus, ttyd, tmux) çalışmaya devam eder. Bildirimdeki Çıkış ile kapatırsın.", ka ? "Kapat" : "Aç", () -> {
+            mUi.setKeepAlive(!ka);
+            toast(!ka ? "Sunucu modu açıldı" : "Sunucu modu kapatıldı");
+            showSettings();
+        }));
+        list.addView(item("Pil kısıtlaması", "Sistem Sahra'yı uyutmasın diye pil optimizasyonunu kapat", "Aç", () -> {
+            try {
+                android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:" + mActivity.getPackageName()));
+                mActivity.startActivity(i);
+            } catch (Exception e) {
+                mActivity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            }
+        }));
+        list.addView(item("Telefon ayarı (Android 12+)", "Geliştirici seçenekleri → \"Alt işlem kısıtlamalarını devre dışı bırak\" açık olsun, yoksa sistem arka plan işlemlerini öldürebilir", "Aç", () -> {
+            try {
+                mActivity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            } catch (Exception e) {
+                toast("Ayarlar > Telefon hakkında > Yapı numarasına 7 kez dokun");
+            }
+        }));
+
         list.addView(label("Projeler"));
         list.addView(item("Projeler", "Termux'taki projelerin listesi", "Aç", this::showProjects));
 
