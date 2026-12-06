@@ -363,6 +363,57 @@ public final class SahraProviders {
         return t.isEmpty() ? "(boş yanıt)" : t;
     }
 
+    private static String get(String url, String[][] headers) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            con.setRequestMethod("GET");
+            con.setConnectTimeout(15000);
+            con.setReadTimeout(30000);
+            for (String[] h : headers) con.setRequestProperty(h[0], h[1]);
+            int code = con.getResponseCode();
+            InputStream is = code >= 400 ? con.getErrorStream() : con.getInputStream();
+            String resp = readAll(is);
+            if (code >= 400) throw new Exception("HTTP " + code + ": " + errorMessage(resp));
+            return resp;
+        } finally {
+            con.disconnect();
+        }
+    }
+
+    /** Asks the service which models this key can use. Used when a saved model name gives a 404. */
+    public static List<String> listModels(Context c, Provider p) throws Exception {
+        String key = key(c, p);
+        List<String> out = new ArrayList<>();
+        if (p.fmt == FMT_GEMINI) {
+            String resp = get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                new String[][]{{"x-goog-api-key", key}});
+            JSONArray a = new JSONObject(resp).optJSONArray("models");
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject m = a.getJSONObject(i);
+                JSONArray methods = m.optJSONArray("supportedGenerationMethods");
+                boolean ok = false;
+                for (int j = 0; methods != null && j < methods.length(); j++) {
+                    if ("generateContent".equals(methods.optString(j))) ok = true;
+                }
+                if (ok) out.add(m.optString("name").replace("models/", ""));
+            }
+        } else if (p.fmt == FMT_ANTHROPIC) {
+            String resp = get("https://api.anthropic.com/v1/models?limit=100",
+                new String[][]{{"x-api-key", key}, {"anthropic-version", "2023-06-01"}});
+            JSONArray a = new JSONObject(resp).optJSONArray("data");
+            for (int i = 0; a != null && i < a.length(); i++) out.add(a.getJSONObject(i).optString("id"));
+        } else {
+            String u = url(c, p);
+            int k = u.indexOf("/chat/completions");
+            if (k < 0) throw new Exception("Bu adresten model listesi alınamıyor");
+            String resp = get(u.substring(0, k) + "/models", new String[][]{{"Authorization", "Bearer " + key}});
+            JSONArray a = new JSONObject(resp).optJSONArray("data");
+            for (int i = 0; a != null && i < a.length(); i++) out.add(a.getJSONObject(i).optString("id"));
+        }
+        Collections.sort(out);
+        return out;
+    }
+
     private static String post(String url, String[][] headers, String body) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         try {
@@ -378,7 +429,8 @@ public final class SahraProviders {
             int code = con.getResponseCode();
             InputStream is = code >= 400 ? con.getErrorStream() : con.getInputStream();
             String resp = readAll(is);
-            if (code >= 400) throw new Exception("HTTP " + code + ": " + errorMessage(resp));
+            if (code >= 400) throw new Exception("HTTP " + code + ": " + errorMessage(resp)
+                + (code == 404 ? "\n(Model adı geçersiz olabilir: \"Modelleri getir\" ile listeden seç)" : ""));
             return resp;
         } finally {
             con.disconnect();

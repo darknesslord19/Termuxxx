@@ -394,13 +394,42 @@ public class SahraPages {
                         mActivity.runOnUiThread(() -> status.setText(out));
                     }).start();
                 }));
+                btns.addView(smallBtn("Modelleri getir", false, () -> {
+                    save(p, key, model, url);
+                    status.setText("Modeller alınıyor…");
+                    new Thread(() -> {
+                        try {
+                            final List<String> models = SahraProviders.listModels(mActivity, p);
+                            mActivity.runOnUiThread(() -> {
+                                if (models.isEmpty()) {
+                                    status.setText("Bu anahtarla kullanılabilir model bulunamadı");
+                                    return;
+                                }
+                                status.setText(models.size() + " model bulundu");
+                                new android.app.AlertDialog.Builder(mActivity)
+                                    .setTitle("Model seç")
+                                    .setItems(models.toArray(new String[0]), (d, which) -> {
+                                        SahraProviders.setModel(mActivity, p, models.get(which));
+                                        showConnections();
+                                    })
+                                    .show();
+                            });
+                        } catch (Exception e) {
+                            final String m = "⚠ " + e.getMessage();
+                            mActivity.runOnUiThread(() -> status.setText(m));
+                        }
+                    }).start();
+                }));
                 btns.addView(smallBtn("Kullan", true, () -> {
                     save(p, key, model, url);
                     SahraProviders.setActive(mActivity, "api:" + p.id);
                     toast(p.name + " seçildi");
                     showConnections();
                 }));
-                card.addView(btns, matchWrap(0, dp(8), 0, 0));
+                android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(mActivity);
+                hs.setHorizontalScrollBarEnabled(false);
+                hs.addView(btns);
+                card.addView(hs, matchWrap(0, dp(8), 0, 0));
                 card.addView(status, matchWrap(0, dp(6), 0, 0));
             }
             list.addView(card, cardLp());
