@@ -193,7 +193,7 @@ public class SahraPages {
         list.addView(label("Klasör ekle"));
         final EditText path = field("/data/data/com.termux/files/home/nexus", "", false);
         list.addView(path, fieldLp());
-        list.addView(smallBtn("Ekle", true, () -> {
+        list.addView(wideBtn("Ekle", true, () -> {
             java.io.File f = new java.io.File(path.getText().toString().trim());
             if (!f.isDirectory()) {
                 toast("Klasör bulunamadı");
@@ -202,7 +202,7 @@ public class SahraPages {
             extra.add(f.getAbsolutePath());
             sp.edit().putStringSet("project_paths", extra).apply();
             showProjects();
-        }), matchWrap(0, dp(6), 0, dp(24)));
+        }));
     }
 
     private static boolean has(java.io.File d, String n) {
@@ -747,7 +747,7 @@ public class SahraPages {
         list.addView(kinds, matchWrap(0, 0, 0, dp(4)));
         list.addView(name, fieldLp());
         list.addView(addr, fieldLp());
-        list.addView(smallBtn("Ekle", true, () -> {
+        list.addView(wideBtn("Ekle", true, () -> {
             String n = name.getText().toString().trim();
             String a = addr.getText().toString().trim();
             if (n.isEmpty() || a.isEmpty()) {
@@ -757,7 +757,7 @@ public class SahraPages {
             servers.add(new SahraProviders.Mcp(n, mMcpKind, a, true));
             SahraProviders.saveMcp(mActivity, servers);
             showConnections();
-        }), matchWrap(0, dp(4), 0, dp(24)));
+        }));
     }
 
     // ---------------------------------------------------------------- building blocks
@@ -881,6 +881,19 @@ public class SahraPages {
         t.setOnClickListener(v -> r.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
         lp.setMargins(0, 0, dp(6), 0);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    /** A full-width action button with a proper height (used under forms). */
+    private TextView wideBtn(String s, boolean primary, Runnable r) {
+        TextView t = text(s, 14, SahraTheme.TEXT);
+        t.setGravity(Gravity.CENTER);
+        t.setClickable(true);
+        t.setBackground(primary ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+        t.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        lp.setMargins(0, dp(10), 0, dp(24));
         t.setLayoutParams(lp);
         return t;
     }

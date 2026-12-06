@@ -87,6 +87,9 @@ public class SahraUi {
     private final List<EditText> mInputs = new ArrayList<>();
 
     private EditText mIdeCommand;
+    private LinearLayout mSuggest;
+    private View mSuggestScroll;
+    private File mCwd;
     private LinearLayout mChatMessages;
     private ScrollView mChatScroll;
     private EditText mChatInput;
@@ -119,6 +122,8 @@ public class SahraUi {
         mChatProvider = (TextView) mActivity.findViewById(R.id.chat_provider);
         mIdeCommand = (EditText) mActivity.findViewById(R.id.ide_command);
         mChatInput = (EditText) mActivity.findViewById(R.id.chat_input);
+        mSuggest = (LinearLayout) mActivity.findViewById(R.id.ide_suggest);
+        mSuggestScroll = mActivity.findViewById(R.id.ide_suggest_scroll);
         mChatMessages = (LinearLayout) mActivity.findViewById(R.id.chat_messages);
         mChatScroll = (ScrollView) mActivity.findViewById(R.id.chat_scroll);
         mFilesList = (ListView) mActivity.findViewById(R.id.files_list);
@@ -217,6 +222,7 @@ public class SahraUi {
     }
 
     void openInTerminal(File dir) {
+        mCwd = dir;
         if (mPages.isOpen()) mPages.close();
         if (writeToSession("cd '" + dir.getAbsolutePath().replace("'", "'\\''") + "'\r")) showTab(TAB_IDE);
     }
@@ -268,6 +274,20 @@ public class SahraUi {
         click(R.id.ide_full, () -> setFullscreen(!mFullscreen));
         click(R.id.ide_guide, () -> mPages.showGuide());
         click(R.id.ide_send, this::sendCommand);
+        mIdeCommand.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                updateSuggestions();
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+            }
+        });
         mIdeCommand.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
                 sendCommand();
@@ -342,6 +362,7 @@ public class SahraUi {
     }
 
     private void refresh() {
+        SahraSuggest.invalidate();
         if (mTab == TAB_IDE) {
             TerminalView tv = mActivity.getTerminalView();
             if (tv != null) tv.onScreenUpdated();
@@ -381,7 +402,42 @@ public class SahraUi {
 
     private void sendCommand() {
         String cmd = mIdeCommand.getText().toString();
-        if (writeToSession(cmd + "\r")) mIdeCommand.setText("");
+        if (writeToSession(cmd + "\r")) {
+            SahraSuggest.remember(mActivity, cmd);
+            mIdeCommand.setText("");
+        }
+    }
+
+    /** Shows suggestion chips for what is typed in the command box. Tapping one fills the box. */
+    private void updateSuggestions() {
+        if (mSuggest == null) return;
+        String text = mIdeCommand.getText().toString();
+        List<SahraSuggest.Item> items = SahraSuggest.suggest(mActivity, text, mCwd);
+        mSuggest.removeAllViews();
+        if (items.isEmpty()) {
+            mSuggestScroll.setVisibility(View.GONE);
+            return;
+        }
+        Typeface face = SahraFonts.forArea(mActivity, SahraFonts.AREA_TERM, Typeface.MONOSPACE);
+        for (final SahraSuggest.Item it : items) {
+            TextView t = new TextView(mActivity);
+            t.setText(it.label.length() > 40 ? it.label.substring(0, 39) + "…" : it.label);
+            t.setTypeface(face);
+            t.setTextSize(13f);
+            t.setTextColor(SahraTheme.TEXT);
+            t.setSingleLine(true);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(12), 0, dp(12), 0);
+            t.setBackground(shape(pal().surface, pal().border, 12));
+            t.setOnClickListener(v -> {
+                mIdeCommand.setText(it.text);
+                mIdeCommand.setSelection(mIdeCommand.getText().length());
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+            lp.setMargins(0, 0, dp(6), 0);
+            mSuggest.addView(t, lp);
+        }
+        mSuggestScroll.setVisibility(View.VISIBLE);
     }
 
     // ---------------------------------------------------------------- chat
