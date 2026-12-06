@@ -167,6 +167,39 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private boolean mIsActivityRecreated = false;
 
     /**
+     * Sets up the Sahra bottom navigation with the Sahra, IDE (terminal) and Files tabs.
+     * The IDE tab shows the existing terminal. The other tabs are placeholder panels for now.
+     */
+    private void setupSahraBottomNav() {
+        final android.view.View terminalDrawer = findViewById(R.id.drawer_layout);
+        final android.view.View panel = findViewById(R.id.sahra_tab_container);
+        final android.widget.TextView panelText = findViewById(R.id.sahra_tab_text);
+        final android.widget.Button sahraButton = findViewById(R.id.nav_sahra_button);
+        final android.widget.Button ideButton = findViewById(R.id.nav_ide_button);
+        final android.widget.Button filesButton = findViewById(R.id.nav_files_button);
+        final android.widget.Button[] buttons = {sahraButton, ideButton, filesButton};
+
+        final Runnable[] select = new Runnable[1];
+        final int[] selected = {1};
+        select[0] = () -> {
+            for (int i = 0; i < buttons.length; i++) {
+                buttons[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    getResources().getColor(i == selected[0] ? R.color.sahra_accent : R.color.sahra_surface)));
+            }
+            boolean ide = selected[0] == 1;
+            terminalDrawer.setVisibility(ide ? android.view.View.VISIBLE : android.view.View.GONE);
+            panel.setVisibility(ide ? android.view.View.GONE : android.view.View.VISIBLE);
+            if (selected[0] == 0) panelText.setText(R.string.sahra_panel_sahra);
+            else if (selected[0] == 2) panelText.setText(R.string.sahra_panel_files);
+        };
+
+        sahraButton.setOnClickListener(v -> { selected[0] = 0; select[0].run(); });
+        ideButton.setOnClickListener(v -> { selected[0] = 1; select[0].run(); });
+        filesButton.setOnClickListener(v -> { selected[0] = 2; select[0].run(); });
+        select[0].run();
+    }
+
+    /**
      * The {@link TermuxActivity} is in an invalid state and must not be run.
      */
     private boolean mIsInvalidState;
@@ -230,6 +263,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mTermuxActivityRootView.setActivity(this);
         mTermuxActivityBottomSpaceView = findViewById(R.id.activity_termux_bottom_space_view);
         mTermuxActivityRootView.setOnApplyWindowInsetsListener(new TermuxActivityRootView.WindowInsetsListener());
+
+        setupSahraBottomNav();
 
         View content = findViewById(android.R.id.content);
         content.setOnApplyWindowInsetsListener((v, insets) -> {

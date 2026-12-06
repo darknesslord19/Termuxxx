@@ -94,6 +94,25 @@
 
         </androidx.drawerlayout.widget.DrawerLayout>
 
+        <!-- Sahra and Files tab panels. Hidden while the IDE (terminal) tab is selected. -->
+        <FrameLayout
+            android:id="@+id/sahra_tab_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_alignParentTop="true"
+            android:layout_above="@+id/terminal_toolbar_view_pager"
+            android:background="@color/sahra_bg"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/sahra_tab_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="16dp"
+                android:textColor="@color/sahra_text"
+                android:textSize="18sp" />
+        </FrameLayout>
+
         <androidx.viewpager.widget.ViewPager
             android:id="@+id/terminal_toolbar_view_pager"
             android:visibility="gone"
@@ -103,6 +122,46 @@
             android:layout_alignParentBottom="true" />
 
     </RelativeLayout>
+
+    <!-- Bottom navigation: Sahra, IDE, Files. -->
+    <LinearLayout
+        android:id="@+id/sahra_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="6dp"
+        android:background="@color/sahra_surface">
+
+        <Button
+            android:id="@+id/nav_sahra_button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:text="@string/sahra_tab_sahra"
+            android:textAllCaps="false"
+            android:textColor="@color/sahra_text" />
+
+        <Button
+            android:id="@+id/nav_ide_button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:text="@string/sahra_tab_ide"
+            android:textAllCaps="false"
+            android:textColor="@color/sahra_text" />
+
+        <Button
+            android:id="@+id/nav_files_button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:text="@string/sahra_tab_files"
+            android:textAllCaps="false"
+            android:textColor="@color/sahra_text" />
+    </LinearLayout>
 
     <View
         android:id="@+id/activity_termux_bottom_space_view"
