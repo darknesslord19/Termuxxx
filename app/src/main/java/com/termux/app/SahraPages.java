@@ -1,0 +1,514 @@
+package com.termux.app;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.termux.R;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** Full-screen pages (Bağlantılar, Ayarlar) drawn into the overlay of the main screen. */
+public class SahraPages {
+
+    private static final int SEG_API = 0;
+    private static final int SEG_CLI = 1;
+    private static final int SEG_MCP = 2;
+
+    private final TermuxActivity mActivity;
+    private final SahraUi mUi;
+    private final FrameLayout mOverlay;
+
+    private String mPage; // "connections", "settings" or null
+    private int mSeg = SEG_API;
+    private String mExpanded = "";
+    private LinearLayout mContent;
+    private String mMcpKind = "http";
+
+    SahraPages(TermuxActivity activity, SahraUi ui) {
+        mActivity = activity;
+        mUi = ui;
+        mOverlay = (FrameLayout) activity.findViewById(R.id.sahra_overlay);
+    }
+
+    boolean isOpen() {
+        return mPage != null;
+    }
+
+    void close() {
+        mPage = null;
+        mOverlay.removeAllViews();
+        mOverlay.setVisibility(View.GONE);
+        mUi.onConnectionsChanged();
+    }
+
+    void refresh() {
+        if (mPage == null) return;
+        if (mPage.equals("connections")) showConnections(); else showSettings();
+    }
+
+    // ---------------------------------------------------------------- pages
+
+    void showConnections() {
+        mPage = "connections";
+        LinearLayout list = begin("Bağlantılar");
+        // segmented control
+        LinearLayout seg = row();
+        String[] names = {"API", "CLI", "MCP"};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            TextView t = text(names[i], 14, SahraTheme.TEXT);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(idx == mSeg ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+            t.setOnClickListener(v -> {
+                mSeg = idx;
+                mExpanded = "";
+                showConnections();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            seg.addView(t, lp);
+        }
+        list.addView(seg, matchWrap(0, 0, 0, dp(10)));
+
+        if (mSeg == SEG_API) buildApi(list);
+        else if (mSeg == SEG_CLI) buildCli(list);
+        else buildMcp(list);
+    }
+
+    void showSettings() {
+        mPage = "settings";
+        LinearLayout list = begin("Ayarlar");
+
+        list.addView(label("Tema rengi"));
+        LinearLayout themes = new LinearLayout(mActivity);
+        themes.setOrientation(LinearLayout.VERTICAL);
+        int cur = SahraTheme.index(mActivity);
+        for (int i = 0; i < SahraTheme.NAMES.length; i += 2) {
+            LinearLayout r = row();
+            for (int j = i; j < Math.min(i + 2, SahraTheme.NAMES.length); j++) {
+                final int idx = j;
+                TextView t = text((idx == cur ? "● " : "") + SahraTheme.NAMES[idx], 14, SahraTheme.TEXT);
+                t.setGravity(Gravity.CENTER);
+                t.setBackground(idx == cur ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+                t.setOnClickListener(v -> {
+                    mUi.setTheme(idx);
+                    showSettings();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                r.addView(t, lp);
+            }
+            themes.addView(r);
+        }
+        list.addView(themes);
+
+        list.addView(label("Terminal"));
+        list.addView(item("Ekstra tuşlar", "ESC, CTRL, ALT, oklar, HOME, END, PGUP, PGDN", "Aç / Kapat", () -> {
+            mActivity.toggleTerminalToolbar();
+            toast("Ekstra tuşlar değiştirildi");
+        }));
+        list.addView(item("Oturumlar", "Oturum listesi, yeni ve güvenli oturum", "Aç", () -> {
+            close();
+            mUi.openDrawer();
+        }));
+        list.addView(item("Termux ayarları", "Resmi Termux ayar sayfası (stil, tuşlar, davranış)", "Aç", () -> {
+            View b = mActivity.findViewById(R.id.settings_button);
+            if (b != null) b.performClick();
+        }));
+        list.addView(item("Yazı boyutu", "Üst çubuktaki A− / A+ düğmeleri aktif sekmeyi büyütür", null, null));
+
+        list.addView(label("Yapay zekâ"));
+        list.addView(item("Bağlantılar", "API anahtarları, CLI araçları ve MCP sunucuları", "Aç", this::showConnections));
+        list.addView(item("Önerilen komutlar", "Sahra komutları hiçbir zaman kendiliğinden çalıştırmaz", "Kilitli", null));
+
+        list.addView(label("Hakkında"));
+        String v = "";
+        try {
+            v = mActivity.getPackageManager().getPackageInfo(mActivity.getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        list.addView(item("Sahra", "Termux tabanlı arayüz · sürüm " + v + "\nAnahtarlar bu cihazda düz metin olarak saklanır.", null, null));
+    }
+
+    // ---------------------------------------------------------------- API
+
+    private void buildApi(LinearLayout list) {
+        String active = SahraProviders.active(mActivity);
+        for (final SahraProviders.Provider p : SahraProviders.API) {
+            boolean ready = SahraProviders.isReady(mActivity, p);
+            boolean isActive = active.equals("api:" + p.id);
+            LinearLayout card = card();
+            LinearLayout head = row();
+            LinearLayout names = new LinearLayout(mActivity);
+            names.setOrientation(LinearLayout.VERTICAL);
+            names.addView(bold(p.name, 16));
+            names.addView(muted(p.by + " · " + SahraProviders.model(mActivity, p), 12));
+            head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            head.addView(tag(isActive ? "Aktif" : ready ? "Hazır" : p.needsKey ? "Anahtar yok" : "Kurulu değil", isActive));
+            card.addView(head);
+            head.setOnClickListener(v -> {
+                mExpanded = mExpanded.equals(p.id) ? "" : p.id;
+                showConnections();
+            });
+            if (mExpanded.equals(p.id)) {
+                final EditText key = field(p.needsKey ? "API anahtarı" : "API anahtarı (gerekmez)", SahraProviders.key(mActivity, p), true);
+                final EditText model = field("Model", SahraProviders.model(mActivity, p), false);
+                final EditText url = field("Adres", SahraProviders.url(mActivity, p), false);
+                card.addView(key, fieldLp());
+                card.addView(model, fieldLp());
+                if (p.editUrl) card.addView(url, fieldLp());
+                final TextView status = muted("", 12);
+                LinearLayout btns = row();
+                btns.addView(smallBtn("Kaydet", false, () -> {
+                    save(p, key, model, url);
+                    toast("Kaydedildi");
+                    showConnections();
+                }));
+                btns.addView(smallBtn("Bağlantıyı dene", false, () -> {
+                    save(p, key, model, url);
+                    status.setText("Deneniyor…");
+                    new Thread(() -> {
+                        String r;
+                        try {
+                            List<String[]> h = new ArrayList<>();
+                            h.add(new String[]{"user", "Tek kelimeyle yanıtla: merhaba"});
+                            String a = SahraProviders.chat(mActivity, p, h);
+                            r = "✓ Çalışıyor: " + (a.length() > 60 ? a.substring(0, 60) + "…" : a);
+                        } catch (Exception e) {
+                            r = "⚠ " + e.getMessage();
+                        }
+                        final String out = r;
+                        mActivity.runOnUiThread(() -> status.setText(out));
+                    }).start();
+                }));
+                btns.addView(smallBtn("Kullan", true, () -> {
+                    save(p, key, model, url);
+                    SahraProviders.setActive(mActivity, "api:" + p.id);
+                    toast(p.name + " seçildi");
+                    showConnections();
+                }));
+                card.addView(btns, matchWrap(0, dp(8), 0, 0));
+                card.addView(status, matchWrap(0, dp(6), 0, 0));
+            }
+            list.addView(card, cardLp());
+        }
+    }
+
+    private void save(SahraProviders.Provider p, EditText key, EditText model, EditText url) {
+        SahraProviders.setKey(mActivity, p, key.getText().toString().trim());
+        String m = model.getText().toString().trim();
+        SahraProviders.setModel(mActivity, p, m.isEmpty() ? p.defModel : m);
+        if (p.editUrl) {
+            String u = url.getText().toString().trim();
+            SahraProviders.setUrl(mActivity, p, u.isEmpty() ? p.defUrl : u);
+        }
+    }
+
+    // ---------------------------------------------------------------- CLI
+
+    private void buildCli(LinearLayout list) {
+        list.addView(muted("Araçlar Termux içinde çalışır. Kur ve Çalıştır komutu Termux sekmesindeki kutuya konur; sen Gönder'e basınca çalışır.", 12), matchWrap(0, 0, 0, dp(8)));
+        String active = SahraProviders.active(mActivity);
+        for (final SahraProviders.Cli c : SahraProviders.CLI) {
+            final boolean installed = SahraProviders.isInstalled(c);
+            boolean isActive = active.equals("cli:" + c.id);
+            LinearLayout card = card();
+            LinearLayout head = row();
+            LinearLayout names = new LinearLayout(mActivity);
+            names.setOrientation(LinearLayout.VERTICAL);
+            names.addView(bold(c.name, 16));
+            names.addView(muted(c.by, 12));
+            head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            head.addView(tag(isActive ? "Sohbette" : installed ? "Kurulu" : "Kurulu değil", isActive));
+            card.addView(head);
+            head.setOnClickListener(v -> {
+                mExpanded = mExpanded.equals(c.id) ? "" : c.id;
+                showConnections();
+            });
+            if (mExpanded.equals(c.id)) {
+                TextView cmd = text(c.install, 12, SahraTheme.TEXT);
+                cmd.setTypeface(Typeface.MONOSPACE);
+                cmd.setPadding(dp(10), dp(8), dp(10), dp(8));
+                cmd.setBackground(SahraTheme.shape(mActivity, pal().mid, pal().border, 10));
+                card.addView(cmd, matchWrap(0, dp(8), 0, 0));
+                final String req = SahraProviders.missingRequirement(c);
+                LinearLayout btns = row();
+                if (req != null) {
+                    btns.addView(smallBtn("Önce " + req + " kur", false, () -> mUi.putCommand("pkg install -y " + req)));
+                }
+                if (!installed) {
+                    btns.addView(smallBtn("Kur", false, () -> mUi.putCommand(c.install)));
+                } else {
+                    btns.addView(smallBtn("Çalıştır", false, () -> mUi.putCommand(c.bin)));
+                    btns.addView(smallBtn("Sohbette kullan", true, () -> {
+                        SahraProviders.setCliUse(mActivity, c, true);
+                        SahraProviders.setActive(mActivity, "cli:" + c.id);
+                        toast(c.name + " seçildi");
+                        showConnections();
+                    }));
+                }
+                card.addView(btns, matchWrap(0, dp(8), 0, 0));
+            }
+            list.addView(card, cardLp());
+        }
+    }
+
+    // ---------------------------------------------------------------- MCP
+
+    private void buildMcp(LinearLayout list) {
+        list.addView(muted("MCP sunucuları burada kayıtlıdır ve denenebilir. Sohbetin sunucu araçlarını kendiliğinden çağırması henüz bağlı değil.", 12), matchWrap(0, 0, 0, dp(8)));
+        final List<SahraProviders.Mcp> servers = SahraProviders.mcpList(mActivity);
+        for (final SahraProviders.Mcp m : servers) {
+            LinearLayout card = card();
+            LinearLayout head = row();
+            LinearLayout names = new LinearLayout(mActivity);
+            names.setOrientation(LinearLayout.VERTICAL);
+            names.addView(bold(m.name, 16));
+            names.addView(muted(m.kind + " · " + m.addr, 12));
+            head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            head.addView(tag(m.on ? "Açık" : "Kapalı", m.on));
+            card.addView(head);
+            final TextView status = muted("", 12);
+            LinearLayout btns = row();
+            btns.addView(smallBtn(m.on ? "Kapat" : "Aç", false, () -> {
+                m.on = !m.on;
+                SahraProviders.saveMcp(mActivity, servers);
+                showConnections();
+            }));
+            btns.addView(smallBtn("Dene", false, () -> {
+                if (m.kind.equals("http")) {
+                    status.setText("Deneniyor…");
+                    new Thread(() -> {
+                        String r;
+                        try {
+                            r = SahraProviders.mcpTest(m);
+                        } catch (Exception e) {
+                            r = "⚠ " + e.getMessage();
+                        }
+                        final String out = r;
+                        mActivity.runOnUiThread(() -> status.setText(out));
+                    }).start();
+                } else {
+                    mUi.putCommand(m.addr);
+                }
+            }));
+            btns.addView(smallBtn("Sil", false, () -> {
+                servers.remove(m);
+                SahraProviders.saveMcp(mActivity, servers);
+                showConnections();
+            }));
+            card.addView(btns, matchWrap(0, dp(8), 0, 0));
+            card.addView(status, matchWrap(0, dp(6), 0, 0));
+            list.addView(card, cardLp());
+        }
+
+        list.addView(label("Hazır sunucular"));
+        LinearLayout presets = new LinearLayout(mActivity);
+        presets.setOrientation(LinearLayout.VERTICAL);
+        for (final String[] p : SahraProviders.MCP_PRESETS) {
+            presets.addView(item(p[0], p[1] + " · " + p[2], "Ekle", () -> {
+                servers.add(new SahraProviders.Mcp(p[0], p[1], p[2], true));
+                SahraProviders.saveMcp(mActivity, servers);
+                showConnections();
+            }));
+        }
+        list.addView(presets);
+
+        list.addView(label("Özel sunucu"));
+        final EditText name = field("Ad", "", false);
+        final EditText addr = field(mMcpKind.equals("http") ? "https://..." : "komut (ör. npx -y paket)", "", false);
+        LinearLayout kinds = row();
+        kinds.addView(smallBtn(mMcpKind.equals("http") ? "● http" : "http", mMcpKind.equals("http"), () -> {
+            mMcpKind = "http";
+            showConnections();
+        }));
+        kinds.addView(smallBtn(mMcpKind.equals("stdio") ? "● stdio" : "stdio", mMcpKind.equals("stdio"), () -> {
+            mMcpKind = "stdio";
+            showConnections();
+        }));
+        list.addView(kinds, matchWrap(0, 0, 0, dp(4)));
+        list.addView(name, fieldLp());
+        list.addView(addr, fieldLp());
+        list.addView(smallBtn("Ekle", true, () -> {
+            String n = name.getText().toString().trim();
+            String a = addr.getText().toString().trim();
+            if (n.isEmpty() || a.isEmpty()) {
+                toast("Ad ve adres gerekli");
+                return;
+            }
+            servers.add(new SahraProviders.Mcp(n, mMcpKind, a, true));
+            SahraProviders.saveMcp(mActivity, servers);
+            showConnections();
+        }), matchWrap(0, dp(4), 0, dp(24)));
+    }
+
+    // ---------------------------------------------------------------- building blocks
+
+    private LinearLayout begin(String title) {
+        mOverlay.removeAllViews();
+        mOverlay.setVisibility(View.VISIBLE);
+        mOverlay.setBackground(SahraTheme.background(mActivity));
+
+        LinearLayout page = new LinearLayout(mActivity);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout bar = row();
+        bar.setPadding(dp(10), dp(10), dp(10), dp(8));
+        TextView back = text("← Geri", 14, SahraTheme.TEXT);
+        back.setGravity(Gravity.CENTER);
+        back.setBackground(SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+        back.setOnClickListener(v -> onBack());
+        bar.addView(back, new LinearLayout.LayoutParams(dp(84), dp(38)));
+        TextView t = text(title, 22, SahraTheme.TEXT);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(14), 0, 0, 0);
+        bar.addView(t);
+        page.addView(bar);
+
+        ScrollView sv = new ScrollView(mActivity);
+        mContent = new LinearLayout(mActivity);
+        mContent.setOrientation(LinearLayout.VERTICAL);
+        mContent.setPadding(dp(12), dp(4), dp(12), dp(16));
+        sv.addView(mContent, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        mOverlay.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return mContent;
+    }
+
+    /** Back inside a page: a sub-page goes back to Ayarlar, the rest closes. */
+    boolean onBack() {
+        if (mPage == null) return false;
+        close();
+        return true;
+    }
+
+    private SahraTheme.Palette pal() {
+        return SahraTheme.get(mActivity);
+    }
+
+    private int dp(float v) {
+        return SahraTheme.dp(mActivity, v);
+    }
+
+    private void toast(String s) {
+        android.widget.Toast.makeText(mActivity, s, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private LinearLayout row() {
+        LinearLayout r = new LinearLayout(mActivity);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        return r;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(mActivity);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(14), dp(12), dp(14), dp(12));
+        c.setBackground(SahraTheme.shape(mActivity, SahraTheme.withAlpha(pal().surface, 190), pal().border, 14));
+        return c;
+    }
+
+    private LinearLayout.LayoutParams cardLp() {
+        return matchWrap(0, dp(4), 0, dp(4));
+    }
+
+    private LinearLayout.LayoutParams fieldLp() {
+        return matchWrap(0, dp(6), 0, 0);
+    }
+
+    private LinearLayout.LayoutParams matchWrap(int l, int t, int r, int b) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(l, t, r, b);
+        return lp;
+    }
+
+    private TextView text(String s, float sp, int color) {
+        TextView t = new TextView(mActivity);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        return t;
+    }
+
+    private TextView bold(String s, float sp) {
+        TextView t = text(s, sp, SahraTheme.TEXT);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    private TextView muted(String s, float sp) {
+        return text(s, sp, SahraTheme.MUTED);
+    }
+
+    private TextView label(String s) {
+        TextView t = text(s.toUpperCase(), 12, SahraTheme.MUTED);
+        t.setPadding(dp(4), dp(16), 0, dp(6));
+        return t;
+    }
+
+    private TextView tag(String s, boolean on) {
+        TextView t = text(s, 11, SahraTheme.TEXT);
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        t.setBackground(on ? SahraTheme.accent(mActivity, 10) : SahraTheme.shape(mActivity, pal().mid, pal().border, 10));
+        return t;
+    }
+
+    private TextView smallBtn(String s, boolean primary, Runnable r) {
+        TextView t = text(s, 13, SahraTheme.TEXT);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(14), 0, dp(14), 0);
+        t.setClickable(true);
+        t.setBackground(primary ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+        t.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        lp.setMargins(0, 0, dp(6), 0);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private EditText field(String hint, String value, boolean secret) {
+        EditText e = new EditText(mActivity);
+        e.setHint(hint);
+        e.setText(value);
+        e.setSingleLine(true);
+        e.setTextSize(14);
+        e.setTextColor(SahraTheme.TEXT);
+        e.setHintTextColor(0x80FFFFFF);
+        e.setPadding(dp(12), 0, dp(12), 0);
+        e.setMinHeight(dp(42));
+        e.setBackground(SahraTheme.shape(mActivity, pal().mid, pal().border, 10));
+        e.setInputType(secret ? (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI));
+        return e;
+    }
+
+    /** A settings-style row: title, description and an optional action button. */
+    private View item(String title, String desc, String action, Runnable r) {
+        LinearLayout c = card();
+        LinearLayout h = row();
+        LinearLayout names = new LinearLayout(mActivity);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.addView(bold(title, 15));
+        names.addView(muted(desc, 12));
+        h.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (action != null) {
+            if (r != null) h.addView(smallBtn(action, false, r)); else h.addView(tag(action, false));
+        }
+        c.addView(h);
+        LinearLayout.LayoutParams lp = cardLp();
+        c.setLayoutParams(lp);
+        return c;
+    }
+}
