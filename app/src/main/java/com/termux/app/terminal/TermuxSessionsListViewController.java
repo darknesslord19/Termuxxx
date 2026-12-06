@@ -59,6 +59,9 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
 
         sessionTitleView.setBackground(com.termux.app.SahraTheme.sessionBackground(mActivity));
 
+        sessionTitleView.setOnClickListener(v -> onItemClick(null, null, position, position));
+        sessionTitleView.setOnLongClickListener(v -> onItemLongClick(null, null, position, position));
+
         android.widget.ImageView closeView = sessionRowView.findViewById(R.id.session_close);
         closeView.setColorFilter(com.termux.app.SahraTheme.MUTED);
         closeView.setOnClickListener(v -> {

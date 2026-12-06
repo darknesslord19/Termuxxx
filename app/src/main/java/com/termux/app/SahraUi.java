@@ -169,6 +169,11 @@ public class SahraUi {
             (TextView) mActivity.findViewById(R.id.nav_files)};
 
         setupClicks();
+        mSessionName.setOnClickListener(v -> {
+            TermuxTerminalSessionActivityClient c = mActivity.getTermuxTerminalSessionClient();
+            TerminalSession cur = mActivity.getCurrentSession();
+            if (c != null && cur != null) c.renameSession(cur);
+        });
         setIcon(R.id.btn_theme, R.drawable.ic_palette);
         setIcon(R.id.btn_refresh, R.drawable.ic_refresh);
         setIconLabel(R.id.toggle_keyboard_button, R.drawable.ic_keyboard, "Klavye");
@@ -364,15 +369,19 @@ public class SahraUi {
         });
     }
 
+    /** Label with a small icon right before the text, centred together (like the old "⌨ Klavye" look). */
     private void setIconLabel(int id, int drawable, String label) {
         TextView t = (TextView) mActivity.findViewById(id);
         android.graphics.drawable.Drawable d = mActivity.getDrawable(drawable).mutate();
         d.setTint(SahraTheme.TEXT);
-        int s = dp(18);
+        int s = dp(17);
         d.setBounds(0, 0, s, s);
-        t.setText(label);
-        t.setCompoundDrawablePadding(dp(8));
-        t.setCompoundDrawables(d, null, null, null);
+        android.text.SpannableString sp = new android.text.SpannableString("  " + label);
+        int align = android.os.Build.VERSION.SDK_INT >= 29
+            ? android.text.style.ImageSpan.ALIGN_CENTER : android.text.style.ImageSpan.ALIGN_BASELINE;
+        sp.setSpan(new android.text.style.ImageSpan(d, align), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        t.setCompoundDrawables(null, null, null, null);
+        t.setText(sp);
     }
 
     private void setIcon(int id, int drawable) {
