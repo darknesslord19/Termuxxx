@@ -56,6 +56,7 @@ public class SahraPages {
         if (mPage == null) return;
         if (mPage.equals("connections")) showConnections();
         else if (mPage.equals("projects")) showProjects();
+        else if (mPage.equals("fonts")) showFonts();
         else showSettings();
     }
 
@@ -207,6 +208,82 @@ public class SahraPages {
         return c;
     }
 
+    private String mFontArea = SahraFonts.AREA_TERM;
+
+    void showFonts() {
+        mPage = "fonts";
+        LinearLayout list = begin("Yazı tipi");
+        LinearLayout seg = row();
+        final String[] areas = {SahraFonts.AREA_TERM, SahraFonts.AREA_CHAT, SahraFonts.AREA_FILES};
+        String[] names = {"Termux", "Sahra", "Dosyalar"};
+        for (int i = 0; i < 3; i++) {
+            final String a = areas[i];
+            TextView t = text(names[i], 14, SahraTheme.TEXT);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(a.equals(mFontArea) ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+            t.setOnClickListener(v -> {
+                mFontArea = a;
+                showFonts();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            seg.addView(t, lp);
+        }
+        list.addView(seg, matchWrap(0, 0, 0, dp(8)));
+
+        if (mFontArea.equals(SahraFonts.AREA_TERM)) {
+            LinearLayout c = card();
+            LinearLayout r = row();
+            r.addView(bold("Kenar boşluğu", 15), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            final int cur = SahraFonts.terminalPadding(mActivity);
+            r.addView(smallBtn("−", false, () -> {
+                SahraFonts.setTerminalPadding(mActivity, cur - 2);
+                mUi.fontsChanged();
+                showFonts();
+            }));
+            TextView val = text(cur + " dp", 14, SahraTheme.TEXT);
+            val.setGravity(Gravity.CENTER);
+            r.addView(val, new LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT));
+            r.addView(smallBtn("+", false, () -> {
+                SahraFonts.setTerminalPadding(mActivity, cur + 2);
+                mUi.fontsChanged();
+                showFonts();
+            }));
+            c.addView(r);
+            c.addView(muted("Terminal yazısının ekranın kenarına yapışmasını önler.", 12));
+            list.addView(c, cardLp());
+        }
+
+        String sel = SahraFonts.selected(mActivity, mFontArea);
+        list.addView(fontCard("system", "Sistem yazı tipi", "Android'in varsayılanı", sel, null));
+        for (String[] f : SahraFonts.LIST) {
+            list.addView(fontCard(f[0], f[1], f[2], sel, SahraFonts.load(mActivity, f[0])));
+        }
+        list.addView(muted("Ligatürler (=> gibi işaretlerin birleşmesi) Termux terminalinde çalışmaz.", 12), matchWrap(dp(4), dp(10), 0, dp(24)));
+    }
+
+    private View fontCard(final String id, String name, String desc, String selected, Typeface face) {
+        boolean on = id.equals(selected);
+        LinearLayout c = card();
+        c.setBackground(on ? SahraTheme.accent(mActivity, 14) : SahraTheme.shape(mActivity, SahraTheme.withAlpha(pal().surface, 190), pal().border, 14));
+        LinearLayout h = row();
+        h.addView(bold(name, 15), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (on) h.addView(tag("Seçili", false));
+        c.addView(h);
+        TextView sample = text("ls -la ~/nexus  {0O1lI}  ığüşöç", 14, SahraTheme.TEXT);
+        if (face != null) sample.setTypeface(face); else sample.setTypeface(Typeface.MONOSPACE);
+        sample.setSingleLine(true);
+        c.addView(sample, matchWrap(0, dp(6), 0, dp(2)));
+        c.addView(muted(desc, 11));
+        c.setOnClickListener(v -> {
+            SahraFonts.select(mActivity, mFontArea, id);
+            mUi.fontsChanged();
+            showFonts();
+        });
+        c.setLayoutParams(cardLp());
+        return c;
+    }
+
     void showSettings() {
         mPage = "settings";
         LinearLayout list = begin("Ayarlar");
@@ -247,6 +324,7 @@ public class SahraPages {
             View b = mActivity.findViewById(R.id.settings_button);
             if (b != null) b.performClick();
         }));
+        list.addView(item("Yazı tipi", "Termux: " + SahraFonts.nameOf(SahraFonts.selected(mActivity, SahraFonts.AREA_TERM)) + " · 20 seçenek, kenar boşluğu", "Aç", this::showFonts));
         list.addView(item("Yazı boyutu", "Üst çubuktaki A− / A+ düğmeleri aktif sekmeyi büyütür", null, null));
 
         list.addView(label("Projeler"));

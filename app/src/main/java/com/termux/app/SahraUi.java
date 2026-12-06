@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Environment;
 import android.os.Handler;
@@ -206,6 +207,10 @@ public class SahraUi {
         mPages.refresh();
     }
 
+    void fontsChanged() {
+        applyFonts();
+    }
+
     void openDrawer() {
         showTab(TAB_IDE);
         mDrawer.openDrawer(Gravity.LEFT);
@@ -386,6 +391,7 @@ public class SahraUi {
         t.setTextColor(SahraTheme.TEXT);
         t.setTextSize(mChatSp);
         t.setPadding(dp(14), dp(10), dp(14), dp(10));
+        t.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_CHAT, Typeface.DEFAULT));
         t.setTag(Boolean.valueOf(user));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -572,6 +578,8 @@ public class SahraUi {
             name = tv[0];
             meta = tv[1];
             File f = getItem(position);
+            name.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_FILES, Typeface.DEFAULT));
+            meta.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_FILES, Typeface.DEFAULT));
             name.setTextSize(mFilesSp);
             meta.setTextSize(Math.max(10f, mFilesSp - 5f));
             name.setText((f.isDirectory() ? "▸ " : "") + f.getName());
@@ -599,6 +607,19 @@ public class SahraUi {
         return SahraTheme.get(mActivity);
     }
 
+    /** Applies the chosen fonts and the terminal side padding. */
+    void applyFonts() {
+        int pad = dp(SahraFonts.terminalPadding(mActivity));
+        mTerminalCard.setPadding(pad, dp(8), pad, dp(8));
+        TermuxTerminalSessionActivityClient c = mActivity.getTermuxTerminalSessionClient();
+        if (c != null) c.checkForFontAndColors();
+        Typeface chat = SahraFonts.forArea(mActivity, SahraFonts.AREA_CHAT, Typeface.DEFAULT);
+        for (TextView b : mBubbles) b.setTypeface(chat);
+        mChatInput.setTypeface(chat);
+        mIdeCommand.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_TERM, Typeface.MONOSPACE));
+        if (mFileAdapter != null) mFileAdapter.notifyDataSetChanged();
+    }
+
     void applyTheme() {
         SahraTheme.Palette p = pal();
         mRoot.setBackground(SahraTheme.background(mActivity));
@@ -615,6 +636,8 @@ public class SahraUi {
         for (TextView b : mBubbles) styleBubble(b);
         if (mFileAdapter != null) mFileAdapter.notifyDataSetChanged();
         updateNav();
+
+        applyFonts();
 
         ExtraKeysView keys = mActivity.getExtraKeysView();
         if (keys != null && mActivity.getTermuxTerminalExtraKeys() != null) {
