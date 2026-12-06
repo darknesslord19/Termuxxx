@@ -93,7 +93,7 @@ public class SahraPages {
     void showProjects() {
         mPage = "projects";
         LinearLayout list = begin("Projeler");
-        list.addView(muted("Ana dizindeki klasörler ve eklediğin yollar. Bir projeye dokununca seçenekleri açılır.", 12), matchWrap(0, 0, 0, dp(8)));
+        list.addView(muted("Ana dizindeki klasörler, betikler (.py .js .sh) ve eklediğin yollar. Dokununca seçenekleri açılır.", 12), matchWrap(0, 0, 0, dp(8)));
         java.io.File home = new java.io.File(com.termux.shared.termux.TermuxConstants.TERMUX_HOME_DIR_PATH);
         List<java.io.File> dirs = new ArrayList<>();
         java.io.File[] kids = home.listFiles();
@@ -150,6 +150,46 @@ public class SahraPages {
             }
             list.addView(card, cardLp());
         }
+        // Loose scripts in the home folder (.py, .js, .sh).
+        List<java.io.File> scripts = new ArrayList<>();
+        if (kids != null) for (java.io.File f : kids) {
+            String n = f.getName();
+            if (f.isFile() && !n.startsWith(".") && (n.endsWith(".py") || n.endsWith(".js") || n.endsWith(".sh"))) scripts.add(f);
+        }
+        Collections.sort(scripts, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        if (!scripts.isEmpty()) {
+            list.addView(label("Betikler"));
+            for (final java.io.File f : scripts) {
+                final String n = f.getName();
+                final String run = n.endsWith(".py") ? "python " + n : n.endsWith(".js") ? "node " + n : "bash " + n;
+                LinearLayout card = card();
+                LinearLayout head = row();
+                LinearLayout names = new LinearLayout(mActivity);
+                names.setOrientation(LinearLayout.VERTICAL);
+                names.addView(bold(n, 16));
+                names.addView(muted("~/" + n + " · " + android.text.format.Formatter.formatShortFileSize(mActivity, f.length()), 11));
+                head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                head.addView(tag(n.substring(n.lastIndexOf('.') + 1), true));
+                card.addView(head);
+                head.setOnClickListener(v -> {
+                    mExpanded = mExpanded.equals(f.getPath()) ? "" : f.getPath();
+                    showProjects();
+                });
+                if (mExpanded.equals(f.getPath())) {
+                    LinearLayout btns = row();
+                    btns.addView(smallBtn("Çalıştır", true, () -> mUi.openInTerminalWithCommand(home, run)));
+                    btns.addView(smallBtn("Düzenle", false, () -> mUi.openInTerminalWithCommand(home, "nano " + n)));
+                    btns.addView(smallBtn("İçeriği göster", false, () -> mUi.openInTerminalWithCommand(home, "cat " + n)));
+                    android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(mActivity);
+                    hs.setHorizontalScrollBarEnabled(false);
+                    hs.addView(btns);
+                    card.addView(hs, matchWrap(0, dp(8), 0, 0));
+                    card.addView(muted("Komut kutuya konur, Gönder'e basınca çalışır.", 11), matchWrap(0, dp(6), 0, 0));
+                }
+                list.addView(card, cardLp());
+            }
+        }
+
         list.addView(label("Klasör ekle"));
         final EditText path = field("/data/data/com.termux/files/home/nexus", "", false);
         list.addView(path, fieldLp());
