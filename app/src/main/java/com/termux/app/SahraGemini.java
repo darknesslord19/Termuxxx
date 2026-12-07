@@ -53,6 +53,7 @@ final class SahraGemini {
     }
 
     private static AudioTrack sTrack;
+    private static android.media.MediaPlayer sMp;
     private static volatile int sGen;
 
     static String key(Context c) {
@@ -138,12 +139,27 @@ final class SahraGemini {
         return "gemini".equals(engine(c));
     }
 
+    static boolean edgeOn(Context c) {
+        return "edge".equals(engine(c));
+    }
+
+    static String edgeVoice(Context c) {
+        String v = sp(c).getString("edge_voice", "tr-TR-EmelNeural|+0|+0");
+        for (SahraGemini.Voice x : SahraEdge.voices()) if (x.id.equals(v)) return v;
+        return "tr-TR-EmelNeural|+0|+0";
+    }
+
+    static void selectEdge(Context c, String id) {
+        sp(c).edit().putString("edge_voice", id).apply();
+    }
+
     static boolean elevenOn(Context c) {
         return "eleven".equals(engine(c));
     }
 
     /** True when the chosen cloud engine has its key. */
     static boolean cloudReady(Context c) {
+        if (edgeOn(c)) return true;
         if (elevenOn(c)) return !elevenKey(c).isEmpty();
         return engineOn(c) && hasKey(c);
     }
@@ -187,6 +203,41 @@ final class SahraGemini {
         return out;
     }
 
+    private static void playEdge(Context c, String text, String voice, float rate, int gen, Runnable onDone, Err onError) {
+        try {
+            java.io.File f = new java.io.File(c.getCacheDir(), "gtts_edge_" + Integer.toHexString((voice + "|" + rate + "|" + text).hashCode()) + ".mp3");
+            if (!f.isFile()) {
+                byte[] mp3 = SahraEdge.synth(voice, text, rate, SahraSpeech.pitch(c));
+                try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) {
+                    fo.write(mp3);
+                }
+            }
+            if (gen != sGen) return;
+            android.media.MediaPlayer mp = new android.media.MediaPlayer();
+            mp.setDataSource(f.getPath());
+            mp.prepare();
+            synchronized (SahraGemini.class) {
+                if (gen != sGen) {
+                    mp.release();
+                    return;
+                }
+                sMp = mp;
+            }
+            mp.start();
+            while (gen == sGen) {
+                Thread.sleep(150);
+                try {
+                    if (!mp.isPlaying()) break;
+                } catch (Exception e) {
+                    return;
+                }
+            }
+            if (gen == sGen && onDone != null) onDone.run();
+        } catch (Exception e) {
+            if (onError != null) onError.on(friendly(e.getMessage()));
+        }
+    }
+
     private static byte[] synthEleven(Context c, String voiceId, String text) throws Exception {
         java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(
             "https://api.elevenlabs.io/v1/text-to-speech/" + voiceId + "?output_format=pcm_24000").openConnection();
@@ -224,6 +275,11 @@ final class SahraGemini {
         } catch (Exception ignored) {
         }
         sTrack = null;
+        try {
+            if (sMp != null) sMp.release();
+        } catch (Exception ignored) {
+        }
+        sMp = null;
     }
 
     /** Synthesizes and plays in a background thread. onError gets a short message; onDone runs when finished. */
@@ -232,6 +288,10 @@ final class SahraGemini {
         stop();
         final int gen = sGen;
         new Thread(() -> {
+            if (edgeOn(c)) {
+                playEdge(c, text, voice, rate, gen, onDone, onError);
+                return;
+            }
             String err = null;
             byte[] pcm = null;
             java.io.File cache = new java.io.File(c.getCacheDir(), "gtts_" + Integer.toHexString((engine(c) + voice + "|" + text).hashCode()) + ".pcm");

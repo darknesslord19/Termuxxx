@@ -480,7 +480,7 @@ public class SahraPages {
             List<SahraGemini.Voice> l;
             String error = null;
             try {
-                l = eleven ? SahraGemini.fetchElevenVoices(mActivity) : SahraGemini.fetchVoices(mActivity);
+                l = SahraGemini.edgeOn(mActivity) ? SahraEdge.voices() : eleven ? SahraGemini.fetchElevenVoices(mActivity) : SahraGemini.fetchVoices(mActivity);
             } catch (Exception e) {
                 l = new java.util.ArrayList<>();
                 error = SahraGemini.friendly(e.getMessage());
@@ -500,7 +500,8 @@ public class SahraPages {
 
     private void renderGemini(final LinearLayout box, final List<SahraGemini.Voice> list, final String test, final boolean eleven) {
         box.removeAllViews();
-        final String cur = eleven ? SahraGemini.elevenVoice(mActivity) : SahraGemini.selected(mActivity);
+        final boolean edge = SahraGemini.edgeOn(mActivity);
+        final String cur = edge ? SahraGemini.edgeVoice(mActivity) : eleven ? SahraGemini.elevenVoice(mActivity) : SahraGemini.selected(mActivity);
         LinearLayout f = row();
         for (final String g : new String[]{"", "Kadın", "Erkek"}) {
             boolean on = g.equals(mGenderFilter);
@@ -529,11 +530,12 @@ public class SahraPages {
             card.addView(t);
             if (!v.desc.isEmpty()) card.addView(muted(v.desc, 12));
             card.setOnClickListener(x -> {
-                if (eleven) SahraGemini.selectEleven(mActivity, v.id);
+                if (edge) SahraGemini.selectEdge(mActivity, v.id);
+                else if (eleven) SahraGemini.selectEleven(mActivity, v.id);
                 else SahraGemini.select(mActivity, v.name);
                 SahraSpeech.get(mActivity).stop();
                 toast(v.name + " (" + v.gender + ") okuyor…");
-                SahraGemini.speak(mActivity, test, eleven ? v.id : v.name, SahraSpeech.rate(mActivity), null,
+                SahraGemini.speak(mActivity, test, edge || eleven ? v.id : v.name, SahraSpeech.rate(mActivity), null,
                     msg -> mActivity.runOnUiThread(() -> toast("Gemini ses hatası: " + msg)));
                 renderGemini(box, list, test, eleven);
             });
@@ -541,7 +543,7 @@ public class SahraPages {
             lp.setMargins(dp(2), dp(4), dp(2), dp(4));
             box.addView(card, lp);
         }
-        box.addView(muted((eleven ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet gerekir; her okuma ElevenLabs kredinden düşer (ücretsiz planda ayda 10.000 karakter). Ücretsiz planda yalnızca hazır (premade) ve kendi seslerin çalışır. Ses tonu kaydırıcısı etkisizdir." : "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir."), 12));
+        box.addView(muted((edge ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. Ücretsiz, anahtar gerekmez, internet gerekir. Resmî olmayan bir yol olduğu için Microsoft değiştirirse çalışmayabilir. Hız ve ton kaydırıcıları profile eklenir." : eleven ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet gerekir; her okuma ElevenLabs kredinden düşer (ücretsiz planda ayda 10.000 karakter). Ücretsiz planda yalnızca hazır (premade) ve kendi seslerin çalışır. Ses tonu kaydırıcısı etkisizdir." : "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir."), 12));
     }
 
     /** Drawer to choose the speaking voice, speed and pitch, with a listen button. */
@@ -562,12 +564,12 @@ public class SahraPages {
             LinearLayout eng = row();
             final String engNow = SahraGemini.engine(mActivity);
             final boolean gem = !engNow.equals("phone");
-            String[][] engs = {{"phone", "Telefon"}, {"gemini", "Gemini"}, {"eleven", "ElevenLabs"}};
+            String[][] engs = {{"phone", "Telefon"}, {"gemini", "Gemini"}, {"eleven", "Eleven"}, {"edge", "Edge"}};
             for (final String[] g : engs) {
                 boolean on = g[0].equals(engNow);
-                TextView b = text((on ? "✓ " : "") + g[1], 13, SahraTheme.TEXT);
+                TextView b = text((on ? "✓ " : "") + g[1], 12, SahraTheme.TEXT);
                 b.setGravity(android.view.Gravity.CENTER);
-                b.setPadding(dp(8), dp(10), dp(8), dp(10));
+                b.setPadding(dp(4), dp(10), dp(4), dp(10));
                 b.setBackground(on ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
                 b.setOnClickListener(x -> {
                     if (g[0].equals("gemini") && !SahraGemini.hasKey(mActivity)) {
