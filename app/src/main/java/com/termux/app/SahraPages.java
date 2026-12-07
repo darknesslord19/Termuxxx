@@ -461,20 +461,46 @@ public class SahraPages {
     private String mGenderFilter = "";
 
     /** Gemini voices with gender labels; tapping one reads the test sentence in it and selects it. */
-    private void showGeminiVoices(final LinearLayout col, final String test) {
+    private void askElevenKey(final com.google.android.material.bottomsheet.BottomSheetDialog dlg) {
+        SahraDialog.input(mActivity, "ElevenLabs API anahtarı (elevenlabs.io/app/settings/api-keys)", SahraGemini.elevenKey(mActivity), "Kaydet", v -> {
+            if (v.trim().isEmpty()) return;
+            SahraGemini.setElevenKey(mActivity, v);
+            SahraGemini.setEngine(mActivity, "eleven");
+            dlg.dismiss();
+            mActivity.runOnUiThread(this::showVoiceSheet);
+        });
+    }
+
+    private void showGeminiVoices(final LinearLayout col, final String test, final boolean eleven) {
         final LinearLayout box = new LinearLayout(mActivity);
         box.setOrientation(LinearLayout.VERTICAL);
         col.addView(box);
         box.addView(muted("Sesler yükleniyor…", 13));
         new Thread(() -> {
-            final List<SahraGemini.Voice> list = SahraGemini.fetchVoices(mActivity);
-            mActivity.runOnUiThread(() -> renderGemini(box, list, test));
+            List<SahraGemini.Voice> l;
+            String error = null;
+            try {
+                l = eleven ? SahraGemini.fetchElevenVoices(mActivity) : SahraGemini.fetchVoices(mActivity);
+            } catch (Exception e) {
+                l = new java.util.ArrayList<>();
+                error = SahraGemini.friendly(e.getMessage());
+            }
+            final List<SahraGemini.Voice> list = l;
+            final String err = error;
+            mActivity.runOnUiThread(() -> {
+                if (err != null) {
+                    box.removeAllViews();
+                    box.addView(muted("Sesler alınamadı: " + err, 13));
+                } else {
+                    renderGemini(box, list, test, eleven);
+                }
+            });
         }).start();
     }
 
-    private void renderGemini(final LinearLayout box, final List<SahraGemini.Voice> list, final String test) {
+    private void renderGemini(final LinearLayout box, final List<SahraGemini.Voice> list, final String test, final boolean eleven) {
         box.removeAllViews();
-        final String cur = SahraGemini.selected(mActivity);
+        final String cur = eleven ? SahraGemini.elevenVoice(mActivity) : SahraGemini.selected(mActivity);
         LinearLayout f = row();
         for (final String g : new String[]{"", "Kadın", "Erkek"}) {
             boolean on = g.equals(mGenderFilter);
@@ -484,7 +510,7 @@ public class SahraPages {
             b.setBackground(on ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
             b.setOnClickListener(x -> {
                 mGenderFilter = g;
-                renderGemini(box, list, test);
+                renderGemini(box, list, test, eleven);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             lp.setMargins(dp(2), dp(2), dp(2), dp(6));
@@ -493,7 +519,7 @@ public class SahraPages {
         box.addView(f);
         for (final SahraGemini.Voice v : list) {
             if (!mGenderFilter.isEmpty() && !v.gender.equals(mGenderFilter)) continue;
-            boolean on = v.name.equals(cur);
+            boolean on = v.id.equals(cur);
             LinearLayout card = new LinearLayout(mActivity);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -503,18 +529,19 @@ public class SahraPages {
             card.addView(t);
             if (!v.desc.isEmpty()) card.addView(muted(v.desc, 12));
             card.setOnClickListener(x -> {
-                SahraGemini.select(mActivity, v.name);
+                if (eleven) SahraGemini.selectEleven(mActivity, v.id);
+                else SahraGemini.select(mActivity, v.name);
                 SahraSpeech.get(mActivity).stop();
                 toast(v.name + " (" + v.gender + ") okuyor…");
-                SahraGemini.speak(mActivity, test, v.name, SahraSpeech.rate(mActivity), null,
+                SahraGemini.speak(mActivity, test, eleven ? v.id : v.name, SahraSpeech.rate(mActivity), null,
                     msg -> mActivity.runOnUiThread(() -> toast("Gemini ses hatası: " + msg)));
-                renderGemini(box, list, test);
+                renderGemini(box, list, test, eleven);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(dp(2), dp(4), dp(2), dp(4));
             box.addView(card, lp);
         }
-        box.addView(muted("Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir.", 12));
+        box.addView(muted((eleven ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet gerekir; her okuma ElevenLabs kredinden düşer (ücretsiz planda ayda 10.000 karakter). Ücretsiz planda yalnızca hazır (premade) ve kendi seslerin çalışır. Ses tonu kaydırıcısı etkisizdir." : "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir."), 12));
     }
 
     /** Drawer to choose the speaking voice, speed and pitch, with a listen button. */
@@ -533,18 +560,25 @@ public class SahraPages {
 
             col.addView(label("Ses motoru"));
             LinearLayout eng = row();
-            final boolean gem = SahraGemini.engineOn(mActivity);
-            for (final boolean g : new boolean[]{false, true}) {
-                TextView b = text((g == gem ? "✓ " : "") + (g ? "Gemini (gerçekçi)" : "Telefon sesi"), 13, SahraTheme.TEXT);
+            final String engNow = SahraGemini.engine(mActivity);
+            final boolean gem = !engNow.equals("phone");
+            String[][] engs = {{"phone", "Telefon"}, {"gemini", "Gemini"}, {"eleven", "ElevenLabs"}};
+            for (final String[] g : engs) {
+                boolean on = g[0].equals(engNow);
+                TextView b = text((on ? "✓ " : "") + g[1], 13, SahraTheme.TEXT);
                 b.setGravity(android.view.Gravity.CENTER);
-                b.setPadding(dp(12), dp(10), dp(12), dp(10));
-                b.setBackground(g == gem ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+                b.setPadding(dp(8), dp(10), dp(8), dp(10));
+                b.setBackground(on ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
                 b.setOnClickListener(x -> {
-                    if (g && !SahraGemini.hasKey(mActivity)) {
+                    if (g[0].equals("gemini") && !SahraGemini.hasKey(mActivity)) {
                         toast("Önce Bağlantılar'dan Gemini anahtarı ekle");
                         return;
                     }
-                    SahraGemini.setEngine(mActivity, g);
+                    if (g[0].equals("eleven") && SahraGemini.elevenKey(mActivity).isEmpty()) {
+                        askElevenKey(dlg);
+                        return;
+                    }
+                    SahraGemini.setEngine(mActivity, g[0]);
                     dlg.dismiss();
                     mActivity.runOnUiThread(this::showVoiceSheet);
                 });
@@ -553,6 +587,10 @@ public class SahraPages {
                 eng.addView(b, lp);
             }
             col.addView(eng);
+            if (engNow.equals("eleven")) {
+                String k = SahraGemini.elevenKey(mActivity);
+                col.addView(wideBtn("ElevenLabs anahtarı: …" + k.substring(Math.max(0, k.length() - 4)) + " (değiştir)", false, () -> askElevenKey(dlg)));
+            }
 
             col.addView(label("Konuşma hızı"));
             final TextView rl = muted("", 12);
@@ -593,7 +631,7 @@ public class SahraPages {
             pitch.setOnSeekBarChangeListener(l);
 
             if (gem) {
-                showGeminiVoices(col, test);
+                showGeminiVoices(col, test, engNow.equals("eleven"));
                 return;
             }
             col.addView(label("Sesler (" + voices.size() + ")"));

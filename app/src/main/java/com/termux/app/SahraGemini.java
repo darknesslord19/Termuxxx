@@ -16,12 +16,17 @@ import java.util.List;
 final class SahraGemini {
 
     static final class Voice {
-        final String name, gender, desc;
+        final String name, gender, desc, id;
 
         Voice(String n, String g, String d) {
+            this(n, g, d, n);
+        }
+
+        Voice(String n, String g, String d, String i) {
             name = n;
             gender = g;
             desc = d;
+            id = i;
         }
     }
 
@@ -98,9 +103,11 @@ final class SahraGemini {
 
     static String friendly(String err) {
         if (err == null) return "Ses alınamadı";
+        if (err.contains("quota_exceeded") || err.contains("credits")) return "ElevenLabs kredin bitti. Planını kontrol et veya başka ses motoru seç.";
+        if (err.contains("paid_plan_required") || err.contains("402")) return "Bu ses ücretli plan gerektiriyor, listeden başka ses seç.";
         if (err.contains("429")) return "Gemini ücretsiz günlük kotası doldu (yaklaşık 10 okuma/gün). Yarın dene, faturalandırmayı aç ya da Telefon sesine dön.";
         if (err.contains("400") && err.contains("voice")) return "Bu ses Gemini'de desteklenmiyor, başka ses seç.";
-        if (err.contains("403") || err.contains("401")) return "Gemini anahtarı geçersiz veya yetkisiz.";
+        if (err.contains("403") || err.contains("401")) return "API anahtarı geçersiz veya yetkisiz.";
         return err;
     }
 
@@ -114,12 +121,97 @@ final class SahraGemini {
         c.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).edit().putString("tts_gemini_voice", v).apply();
     }
 
-    static boolean engineOn(Context c) {
-        return "gemini".equals(c.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).getString("tts_engine", "phone"));
+    private static android.content.SharedPreferences sp(Context c) {
+        return c.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE);
     }
 
-    static void setEngine(Context c, boolean gemini) {
-        c.getSharedPreferences("sahra_prefs", Context.MODE_PRIVATE).edit().putString("tts_engine", gemini ? "gemini" : "phone").apply();
+    /** "phone", "gemini" or "eleven". */
+    static String engine(Context c) {
+        return sp(c).getString("tts_engine", "phone");
+    }
+
+    static void setEngine(Context c, String e) {
+        sp(c).edit().putString("tts_engine", e).apply();
+    }
+
+    static boolean engineOn(Context c) {
+        return "gemini".equals(engine(c));
+    }
+
+    static boolean elevenOn(Context c) {
+        return "eleven".equals(engine(c));
+    }
+
+    /** True when the chosen cloud engine has its key. */
+    static boolean cloudReady(Context c) {
+        if (elevenOn(c)) return !elevenKey(c).isEmpty();
+        return engineOn(c) && hasKey(c);
+    }
+
+    static String elevenKey(Context c) {
+        return sp(c).getString("eleven_key", "").trim();
+    }
+
+    static void setElevenKey(Context c, String k) {
+        sp(c).edit().putString("eleven_key", k.trim()).apply();
+    }
+
+    static String elevenVoice(Context c) {
+        return sp(c).getString("eleven_voice", "21m00Tcm4TlvDq8ikWAM");
+    }
+
+    static void selectEleven(Context c, String id) {
+        sp(c).edit().putString("eleven_voice", id).apply();
+    }
+
+    static List<Voice> fetchElevenVoices(Context c) throws Exception {
+        String r = SahraProviders.get("https://api.elevenlabs.io/v1/voices", new String[][]{{"xi-api-key", elevenKey(c)}});
+        JSONArray a = new JSONObject(r).getJSONArray("voices");
+        List<Voice> out = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            JSONObject l = o.optJSONObject("labels");
+            String g = l == null ? "" : l.optString("gender", "").toLowerCase();
+            g = g.startsWith("f") ? "Kadın" : g.startsWith("m") ? "Erkek" : "Diğer";
+            StringBuilder d = new StringBuilder();
+            if (l != null) {
+                for (String k : new String[]{"accent", "age", "descriptive", "use_case"}) {
+                    String v = l.optString(k, "");
+                    if (!v.isEmpty()) d.append(d.length() > 0 ? " · " : "").append(v.replace('_', ' '));
+                }
+            }
+            if (d.length() == 0) d.append(o.optString("description", ""));
+            out.add(new Voice(o.optString("name", "?"), g, d.toString(), o.getString("voice_id")));
+        }
+        if (out.isEmpty()) throw new Exception("Hesapta ses yok");
+        return out;
+    }
+
+    private static byte[] synthEleven(Context c, String voiceId, String text) throws Exception {
+        java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(
+            "https://api.elevenlabs.io/v1/text-to-speech/" + voiceId + "?output_format=pcm_24000").openConnection();
+        try {
+            con.setRequestMethod("POST");
+            con.setConnectTimeout(15000);
+            con.setReadTimeout(90000);
+            con.setRequestProperty("xi-api-key", elevenKey(c));
+            con.setRequestProperty("Content-Type", "application/json");
+            con.setDoOutput(true);
+            String body = new JSONObject().put("text", text).put("model_id", "eleven_multilingual_v2").toString();
+            try (java.io.OutputStream os = con.getOutputStream()) {
+                os.write(body.getBytes("UTF-8"));
+            }
+            int code = con.getResponseCode();
+            java.io.InputStream is = code >= 400 ? con.getErrorStream() : con.getInputStream();
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while (is != null && (n = is.read(buf)) > 0) bo.write(buf, 0, n);
+            if (code >= 400) throw new Exception("HTTP " + code + ": " + bo.toString("UTF-8"));
+            return bo.toByteArray();
+        } finally {
+            con.disconnect();
+        }
     }
 
     static synchronized void stop() {
@@ -142,14 +234,21 @@ final class SahraGemini {
         new Thread(() -> {
             String err = null;
             byte[] pcm = null;
-            java.io.File cache = new java.io.File(c.getCacheDir(), "gtts_" + Integer.toHexString((voice + "|" + text).hashCode()) + ".pcm");
+            java.io.File cache = new java.io.File(c.getCacheDir(), "gtts_" + Integer.toHexString((engine(c) + voice + "|" + text).hashCode()) + ".pcm");
             if (text.length() <= 240 && cache.isFile()) {
                 try {
                     pcm = java.nio.file.Files.readAllBytes(cache.toPath());
                 } catch (Throwable ignored) {
                 }
             }
-            for (String model : MODELS) {
+            if (pcm == null && elevenOn(c)) {
+                try {
+                    pcm = synthEleven(c, voice, text);
+                } catch (Exception e) {
+                    err = e.getMessage();
+                }
+            }
+            for (String model : elevenOn(c) ? new String[0] : MODELS) {
                 if (pcm != null) break;
                 try {
                     pcm = synth(c, model, text, voice);

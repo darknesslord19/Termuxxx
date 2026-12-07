@@ -144,8 +144,9 @@ final class SahraSpeech {
     void speak(final String text, final Runnable onDone) {
         stop();
         mOnDone = onDone;
-        if (SahraGemini.engineOn(mContext) && SahraGemini.hasKey(mContext)) {
-            SahraGemini.speak(mContext, text, SahraGemini.selected(mContext), rate(mContext), () -> {
+        if (SahraGemini.cloudReady(mContext)) {
+            SahraGemini.speak(mContext, text,
+                SahraGemini.elevenOn(mContext) ? SahraGemini.elevenVoice(mContext) : SahraGemini.selected(mContext), rate(mContext), () -> {
                 Runnable d = mOnDone;
                 mOnDone = null;
                 if (d != null) d.run();
