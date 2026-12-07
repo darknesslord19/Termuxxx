@@ -648,6 +648,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             true, session.isRunning(), null, () -> handleContextAction(CONTEXT_MENU_KILL_PROCESS_ID)));
         rows.add(new SahraDialog.Row("Ekranı sıfırla", "Bozulan terminal görüntüsünü düzeltir",
             false, true, null, () -> handleContextAction(CONTEXT_MENU_RESET_TERMINAL_ID)));
+        rows.add(new SahraDialog.Row("Uygulama içinde aç", "Seçtiğin veya ekrandaki adresi (127.0.0.1:8765 gibi) burada tarayıcıda aç",
+            false, true, null, () -> SahraBrowser.openFromTerminal(this, mTerminalView.getStoredSelectedText(), session)));
         rows.add(new SahraDialog.Row("Bağlantı seç", "Ekrandaki bağlantıları aç veya kopyala",
             false, true, null, () -> handleContextAction(CONTEXT_MENU_SELECT_URL_ID)));
         rows.add(new SahraDialog.Row("Çıktıyı paylaş", "Terminaldeki tüm yazıyı gönder",
