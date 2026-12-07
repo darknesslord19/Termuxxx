@@ -185,6 +185,9 @@ public class SahraUi {
         mPills.add((TextView) mActivity.findViewById(R.id.chat_mic));
         mPills.add((TextView) mActivity.findViewById(R.id.chat_voice));
         click(R.id.chat_mic, () -> startVoice(true));
+        setIcon(R.id.chat_attach, R.drawable.ic_add);
+        mPills.add((TextView) mActivity.findViewById(R.id.chat_attach));
+        click(R.id.chat_attach, this::openAttachMenu);
         click(R.id.chat_voice, () -> {
             setVoiceReply(!voiceReply(mActivity));
             toast(voiceReply(mActivity) ? "Sesli yanıt açık" : "Sesli yanıt kapalı");
@@ -706,7 +709,7 @@ public class SahraUi {
             toast("Durduruluyor…");
             return;
         }
-        if (text.isEmpty()) return;
+        if (text.isEmpty() && mPending.isEmpty()) return;
         String act = SahraProviders.active(mActivity);
         if (act.startsWith("cli:")) {
             SahraProviders.Cli cli = SahraProviders.cli(act.substring(4));
@@ -729,8 +732,42 @@ public class SahraUi {
             return;
         }
         mChatInput.setText("");
-        addBubble(text, true);
-        mHistory.add(new String[]{"user", text});
+        if (text.isEmpty()) text = "Bu ekleri incele.";
+        final List<SahraAttach.Item> att = new ArrayList<>(mPending);
+        mPending.clear();
+        renderAttachRow();
+        if (att.isEmpty()) {
+            addBubble(text, true);
+            mHistory.add(new String[]{"user", text});
+        } else {
+            StringBuilder shown = new StringBuilder(text);
+            StringBuilder full = new StringBuilder(text);
+            StringBuilder imgs = new StringBuilder();
+            full.append("\n\n[Ekler, Termux ev klasöründe ~/sahra-uploads/ altına kaydedildi]");
+            boolean anyImage = false;
+            for (SahraAttach.Item it : att) {
+                shown.append("\n📎 ").append(it.name);
+                full.append("\n- ").append(it.name).append(" (").append(it.image ? "resim" : "dosya").append(", ")
+                    .append(SahraAttach.humanSize(it.size)).append(") → ~/sahra-uploads/").append(it.name);
+                if (it.image) {
+                    anyImage = true;
+                    if (imgs.length() > 0) imgs.append('\n');
+                    imgs.append(it.file.getPath());
+                } else if (it.text && it.size <= 12000) {
+                    try {
+                        full.append("\n```\n").append(new String(java.nio.file.Files.readAllBytes(it.file.toPath()), "UTF-8")).append("\n```");
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            if (anyImage) {
+                full.append("\nResim eklendi, sen de görebilirsin. Resimde değişiklik istersem Termux'ta python (PIL) veya ImageMagick ile yap "
+                    + "(gerekirse pkg install ile kur), sonucu ~/sahra-uploads/ içine YENİ bir adla kaydet ve yanıtında tam yolunu yaz; "
+                    + "Sahra resmi sohbette gösterir. Orijinali silme.");
+            }
+            addBubble(shown.toString(), true);
+            mHistory.add(new String[]{"user", full.toString(), imgs.toString()});
+        }
         mWaiting = true;
         mStop = false;
         setSendLabel("Dur");
@@ -738,6 +775,154 @@ public class SahraUi {
     }
 
     private volatile boolean mStop;
+
+    // ---------------------------------------------------------------- attachments
+
+    private final List<SahraAttach.Item> mPending = new ArrayList<>();
+    private final java.util.Set<String> mShownImages = new java.util.HashSet<>();
+
+    private void openAttachMenu() {
+        if (mWaiting) return;
+        List<SahraDialog.Row> rows = new ArrayList<>();
+        rows.add(new SahraDialog.Row("📷  Kamera", "Fotoğraf çek ve ekle", false, true, null, () -> {
+            try {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "sahra_" + System.currentTimeMillis() + ".jpg");
+                v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                SahraAttach.sCameraUri = mActivity.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                android.content.Intent i = new android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, SahraAttach.sCameraUri);
+                mActivity.startActivityForResult(i, SahraAttach.REQ_CAMERA);
+            } catch (Exception e) {
+                toast("Kamera açılamadı");
+            }
+        }));
+        rows.add(new SahraDialog.Row("🖼  Fotoğraflar", "Galeriden bir veya birkaç resim seç", false, true, null, () -> {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            i.putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try {
+                mActivity.startActivityForResult(android.content.Intent.createChooser(i, "Fotoğraf seç"), SahraAttach.REQ_PHOTO);
+            } catch (Exception e) {
+                toast("Galeri açılamadı");
+            }
+        }));
+        rows.add(new SahraDialog.Row("📁  Dosyalar", "APK, PDF, kod, metin, zip… her türlü dosya", false, true, null, () -> {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+            i.setType("*/*");
+            i.putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try {
+                mActivity.startActivityForResult(android.content.Intent.createChooser(i, "Dosya seç"), SahraAttach.REQ_FILE);
+            } catch (Exception e) {
+                toast("Dosya seçici açılamadı");
+            }
+        }));
+        SahraDialog.menuSheet(mActivity, "Sohbete ekle", rows).show();
+    }
+
+    boolean onAttachResult(int req, int result, android.content.Intent data) {
+        if (req != SahraAttach.REQ_PHOTO && req != SahraAttach.REQ_FILE && req != SahraAttach.REQ_CAMERA) return false;
+        final List<android.net.Uri> uris = new ArrayList<>();
+        if (req == SahraAttach.REQ_CAMERA) {
+            if (result == android.app.Activity.RESULT_OK && SahraAttach.sCameraUri != null) uris.add(SahraAttach.sCameraUri);
+            else if (SahraAttach.sCameraUri != null) {
+                try {
+                    mActivity.getContentResolver().delete(SahraAttach.sCameraUri, null, null);
+                } catch (Exception ignored) {
+                }
+            }
+        } else if (result == android.app.Activity.RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+        }
+        if (uris.isEmpty()) return true;
+        toast("Ekleniyor…");
+        new Thread(() -> {
+            for (android.net.Uri u : uris) {
+                try {
+                    final SahraAttach.Item it = SahraAttach.importUri(mActivity, u);
+                    mActivity.runOnUiThread(() -> {
+                        mPending.add(it);
+                        renderAttachRow();
+                    });
+                } catch (Exception e) {
+                    final String m = e.getMessage();
+                    mActivity.runOnUiThread(() -> toast("Eklenemedi: " + m));
+                }
+            }
+        }).start();
+        return true;
+    }
+
+    private void renderAttachRow() {
+        LinearLayout row = (LinearLayout) mActivity.findViewById(R.id.chat_attach_row);
+        View scroll = mActivity.findViewById(R.id.chat_attach_scroll);
+        row.removeAllViews();
+        scroll.setVisibility(mPending.isEmpty() ? View.GONE : View.VISIBLE);
+        for (final SahraAttach.Item it : mPending) {
+            String n = it.name.length() > 22 ? it.name.substring(0, 20) + "…" : it.name;
+            TextView c = chipBtn((it.image ? "🖼 " : "📄 ") + n + "  ✕", () -> {
+                mPending.remove(it);
+                renderAttachRow();
+            });
+            row.addView(c);
+        }
+    }
+
+    /** Shows images that the agent created or mentioned (not the user's own attachments) as cards in the chat. */
+    private void showImagesIn(String text) {
+        if (text == null) return;
+        Matcher m = Pattern.compile("(~/|/)[^\\s`'\"()\\[\\]<>]+\\.(?i:png|jpe?g|webp)").matcher(text);
+        while (m.find()) {
+            final File f = SahraAgent.resolve(m.group());
+            if (!f.isFile() || !mShownImages.add(f.getPath())) continue;
+            boolean mine = false;
+            for (String[] h : mHistory) if (h.length > 2 && h[2] != null && h[2].contains(f.getPath())) mine = true;
+            if (mine) continue;
+            runOnUiAndWait(() -> addImageCard(f));
+        }
+    }
+
+    private void addImageCard(final File f) {
+        LinearLayout card = new LinearLayout(mActivity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(10), dp(10), dp(10), dp(10));
+        card.setBackground(shape(SahraTheme.withAlpha(pal().surface, 220), pal().border, 12));
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+            int sample = 1;
+            while (Math.max(o.outWidth, o.outHeight) / sample > 1200) sample *= 2;
+            o = new android.graphics.BitmapFactory.Options();
+            o.inSampleSize = sample;
+            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+            if (bmp != null) {
+                android.widget.ImageView iv = new android.widget.ImageView(mActivity);
+                iv.setImageBitmap(bmp);
+                iv.setAdjustViewBounds(true);
+                iv.setMaxHeight(dp(320));
+                iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                card.addView(iv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+        } catch (Throwable ignored) {
+        }
+        TextView cap = new TextView(mActivity);
+        cap.setText(f.getName() + " · ~/sahra-uploads");
+        cap.setTextColor(SahraTheme.MUTED);
+        cap.setTextSize(11f);
+        cap.setPadding(0, dp(6), 0, dp(6));
+        card.addView(cap);
+        LinearLayout row = new LinearLayout(mActivity);
+        row.addView(chipBtn("Galeriye kaydet", () -> toast(SahraAttach.saveToGallery(mActivity, f) ? "Galeriye kaydedildi (Pictures/Sahra)" : "Kaydedilemedi")));
+        card.addView(row);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(6), dp(24), dp(6));
+        mChatMessages.addView(card, lp);
+    }
 
     private void setSendLabel(String s) {
         View v = mActivity.findViewById(R.id.chat_send);
@@ -774,6 +959,7 @@ public class SahraUi {
                         addListenChip(pending[0], parsed.prose);
                     }
                 });
+                showImagesIn(parsed.prose);
                 StringBuilder results = new StringBuilder();
                 boolean acted = false;
                 for (final SahraAgent.Block b : parsed.blocks) {
@@ -794,6 +980,7 @@ public class SahraUi {
                         results.append("$ ").append(b.body).append("\n").append(out).append("\n\n");
                         final String shown = out;
                         runOnUiAndWait(() -> addResultCard(shown));
+                        showImagesIn(b.body + "\n" + out);
                     } else if (b.kind.equals("file")) {
                         if (mStop) break;
                         acted = true;

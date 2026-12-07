@@ -337,8 +337,11 @@ public final class SahraProviders {
         JSONObject body = new JSONObject();
         JSONArray contents = new JSONArray();
         for (String[] m : history) {
-            contents.put(new JSONObject().put("role", m[0])
-                .put("parts", new JSONArray().put(new JSONObject().put("text", m[1]))));
+            JSONArray parts = new JSONArray().put(new JSONObject().put("text", m[1]));
+            for (String b64 : images(m)) {
+                parts.put(new JSONObject().put("inlineData", new JSONObject().put("mimeType", "image/jpeg").put("data", b64)));
+            }
+            contents.put(new JSONObject().put("role", m[0]).put("parts", parts));
         }
         body.put("contents", contents);
         body.put("systemInstruction", new JSONObject().put("parts",
@@ -358,7 +361,18 @@ public final class SahraProviders {
         body.put("system", sPrompt);
         JSONArray msgs = new JSONArray();
         for (String[] m : history) {
-            msgs.put(new JSONObject().put("role", m[0].equals("model") ? "assistant" : "user").put("content", m[1]));
+            Object content = m[1];
+            List<String> imgs = images(m);
+            if (!imgs.isEmpty()) {
+                JSONArray arr = new JSONArray();
+                for (String b64 : imgs) {
+                    arr.put(new JSONObject().put("type", "image").put("source", new JSONObject()
+                        .put("type", "base64").put("media_type", "image/jpeg").put("data", b64)));
+                }
+                arr.put(new JSONObject().put("type", "text").put("text", m[1]));
+                content = arr;
+            }
+            msgs.put(new JSONObject().put("role", m[0].equals("model") ? "assistant" : "user").put("content", content));
         }
         body.put("messages", msgs);
         String resp = post(url, new String[][]{{"x-api-key", key}, {"anthropic-version", "2023-06-01"}}, body.toString());
@@ -374,13 +388,35 @@ public final class SahraProviders {
         JSONArray msgs = new JSONArray();
         msgs.put(new JSONObject().put("role", "system").put("content", sPrompt));
         for (String[] m : history) {
-            msgs.put(new JSONObject().put("role", m[0].equals("model") ? "assistant" : "user").put("content", m[1]));
+            Object content = m[1];
+            List<String> imgs = images(m);
+            if (!imgs.isEmpty()) {
+                JSONArray arr = new JSONArray();
+                arr.put(new JSONObject().put("type", "text").put("text", m[1]));
+                for (String b64 : imgs) {
+                    arr.put(new JSONObject().put("type", "image_url").put("image_url",
+                        new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
+                }
+                content = arr;
+            }
+            msgs.put(new JSONObject().put("role", m[0].equals("model") ? "assistant" : "user").put("content", content));
         }
         body.put("messages", msgs);
         String[][] headers = key.isEmpty() ? new String[0][] : new String[][]{{"Authorization", "Bearer " + key}};
         String resp = post(url, headers, body.toString());
         JSONObject message = new JSONObject(resp).getJSONArray("choices").getJSONObject(0).getJSONObject("message");
         return orEmpty(message.optString("content", ""));
+    }
+
+    /** Images attached to a history entry (third field: file paths, one per line), encoded for the API. */
+    private static List<String> images(String[] m) {
+        List<String> out = new java.util.ArrayList<>();
+        if (m.length < 3 || m[2] == null || m[2].isEmpty()) return out;
+        for (String path : m[2].split("\n")) {
+            String b = SahraAttach.encodeImage(new java.io.File(path));
+            if (b != null) out.add(b);
+        }
+        return out;
     }
 
     private static String orEmpty(String s) {
