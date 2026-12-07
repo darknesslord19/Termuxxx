@@ -139,6 +139,19 @@ final class SahraGemini {
         return "gemini".equals(engine(c));
     }
 
+    static boolean piperOn(Context c) {
+        return "piper".equals(engine(c));
+    }
+
+    static String piperVoice(Context c) {
+        String v = sp(c).getString("piper_voice", "antalia");
+        return v.equals("ilkiz") ? v : "antalia";
+    }
+
+    static void selectPiper(Context c, String id) {
+        sp(c).edit().putString("piper_voice", id).apply();
+    }
+
     static boolean edgeOn(Context c) {
         return "edge".equals(engine(c));
     }
@@ -159,7 +172,7 @@ final class SahraGemini {
 
     /** True when the chosen cloud engine has its key. */
     static boolean cloudReady(Context c) {
-        if (edgeOn(c)) return true;
+        if (edgeOn(c) || piperOn(c)) return true;
         if (elevenOn(c)) return !elevenKey(c).isEmpty();
         return engineOn(c) && hasKey(c);
     }
@@ -205,9 +218,9 @@ final class SahraGemini {
 
     private static void playEdge(Context c, String text, String voice, float rate, int gen, Runnable onDone, Err onError) {
         try {
-            java.io.File f = new java.io.File(c.getCacheDir(), "gtts_edge_" + Integer.toHexString((voice + "|" + rate + "|" + text).hashCode()) + ".mp3");
+            java.io.File f = new java.io.File(c.getCacheDir(), "gtts_" + engine(c) + "_" + Integer.toHexString((voice + "|" + rate + "|" + text).hashCode()) + (piperOn(c) ? ".wav" : ".mp3"));
             if (!f.isFile()) {
-                byte[] mp3 = SahraEdge.synth(voice, text, rate, SahraSpeech.pitch(c));
+                byte[] mp3 = piperOn(c) ? SahraPiper.synth(c, voice, text, rate) : SahraEdge.synth(voice, text, rate, SahraSpeech.pitch(c));
                 try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) {
                     fo.write(mp3);
                 }
@@ -288,7 +301,7 @@ final class SahraGemini {
         stop();
         final int gen = sGen;
         new Thread(() -> {
-            if (edgeOn(c)) {
+            if (edgeOn(c) || piperOn(c)) {
                 playEdge(c, text, voice, rate, gen, onDone, onError);
                 return;
             }

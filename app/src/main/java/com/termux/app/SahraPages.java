@@ -480,7 +480,7 @@ public class SahraPages {
             List<SahraGemini.Voice> l;
             String error = null;
             try {
-                l = SahraGemini.edgeOn(mActivity) ? SahraEdge.voices() : eleven ? SahraGemini.fetchElevenVoices(mActivity) : SahraGemini.fetchVoices(mActivity);
+                l = SahraGemini.piperOn(mActivity) ? SahraPiper.voices() : SahraGemini.edgeOn(mActivity) ? SahraEdge.voices() : eleven ? SahraGemini.fetchElevenVoices(mActivity) : SahraGemini.fetchVoices(mActivity);
             } catch (Exception e) {
                 l = new java.util.ArrayList<>();
                 error = SahraGemini.friendly(e.getMessage());
@@ -501,7 +501,8 @@ public class SahraPages {
     private void renderGemini(final LinearLayout box, final List<SahraGemini.Voice> list, final String test, final boolean eleven) {
         box.removeAllViews();
         final boolean edge = SahraGemini.edgeOn(mActivity);
-        final String cur = edge ? SahraGemini.edgeVoice(mActivity) : eleven ? SahraGemini.elevenVoice(mActivity) : SahraGemini.selected(mActivity);
+        final boolean piper = SahraGemini.piperOn(mActivity);
+        final String cur = piper ? SahraGemini.piperVoice(mActivity) : edge ? SahraGemini.edgeVoice(mActivity) : eleven ? SahraGemini.elevenVoice(mActivity) : SahraGemini.selected(mActivity);
         LinearLayout f = row();
         for (final String g : new String[]{"", "Kadın", "Erkek"}) {
             boolean on = g.equals(mGenderFilter);
@@ -530,12 +531,13 @@ public class SahraPages {
             card.addView(t);
             if (!v.desc.isEmpty()) card.addView(muted(v.desc, 12));
             card.setOnClickListener(x -> {
-                if (edge) SahraGemini.selectEdge(mActivity, v.id);
+                if (piper) SahraGemini.selectPiper(mActivity, v.id);
+                else if (edge) SahraGemini.selectEdge(mActivity, v.id);
                 else if (eleven) SahraGemini.selectEleven(mActivity, v.id);
                 else SahraGemini.select(mActivity, v.name);
                 SahraSpeech.get(mActivity).stop();
                 toast(v.name + " (" + v.gender + ") okuyor…");
-                SahraGemini.speak(mActivity, test, edge || eleven ? v.id : v.name, SahraSpeech.rate(mActivity), null,
+                SahraGemini.speak(mActivity, test, piper || edge || eleven ? v.id : v.name, SahraSpeech.rate(mActivity), null,
                     msg -> mActivity.runOnUiThread(() -> toast("Gemini ses hatası: " + msg)));
                 renderGemini(box, list, test, eleven);
             });
@@ -543,7 +545,7 @@ public class SahraPages {
             lp.setMargins(dp(2), dp(4), dp(2), dp(4));
             box.addView(card, lp);
         }
-        box.addView(muted((edge ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. Ücretsiz, anahtar gerekmez, internet gerekir. Resmî olmayan bir yol olduğu için Microsoft değiştirirse çalışmayabilir. Hız ve ton kaydırıcıları profile eklenir." : eleven ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet gerekir; her okuma ElevenLabs kredinden düşer (ücretsiz planda ayda 10.000 karakter). Ücretsiz planda yalnızca hazır (premade) ve kendi seslerin çalışır. Ses tonu kaydırıcısı etkisizdir." : "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir."), 12));
+        box.addView(muted((piper ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. Ücretsiz ve çevrimdışı çalışır, kota yok. Ses telefonda üretilir, ilk okuma yavaş olabilir. Ton kaydırıcısı etkisizdir." : edge ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. Ücretsiz, anahtar gerekmez, internet gerekir. Resmî olmayan bir yol olduğu için Microsoft değiştirirse çalışmayabilir. Hız ve ton kaydırıcıları profile eklenir." : eleven ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet gerekir; her okuma ElevenLabs kredinden düşer (ücretsiz planda ayda 10.000 karakter). Ücretsiz planda yalnızca hazır (premade) ve kendi seslerin çalışır. Ses tonu kaydırıcısı etkisizdir." : "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir."), 12));
     }
 
     /** Drawer to choose the speaking voice, speed and pitch, with a listen button. */
@@ -564,7 +566,7 @@ public class SahraPages {
             LinearLayout eng = row();
             final String engNow = SahraGemini.engine(mActivity);
             final boolean gem = !engNow.equals("phone");
-            String[][] engs = {{"phone", "Telefon"}, {"gemini", "Gemini"}, {"eleven", "Eleven"}, {"edge", "Edge"}};
+            String[][] engs = {{"phone", "Telefon"}, {"gemini", "Gemini"}, {"eleven", "Eleven"}, {"edge", "Edge"}, {"piper", "Yerel"}};
             for (final String[] g : engs) {
                 boolean on = g[0].equals(engNow);
                 TextView b = text((on ? "✓ " : "") + g[1], 12, SahraTheme.TEXT);
@@ -586,9 +588,26 @@ public class SahraPages {
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
                 lp.setMargins(dp(2), dp(2), dp(2), dp(6));
+                if (eng.getChildCount() == 3) {
+                    col.addView(eng);
+                    eng = row();
+                }
                 eng.addView(b, lp);
             }
             col.addView(eng);
+            if (engNow.equals("piper")) {
+                col.addView(muted(SahraPiper.installed()
+                    ? "Yerel ses kurulu. Seçince Termux içinde arka planda kendi açılır (ilk okumada birkaç saniye sürer)."
+                    : "Yerel ses henüz kurulu değil. Aşağıdaki düğme Termux'ta kurulumu başlatır (birkaç dakika, internet gerekir, ~1 GB yer).", 12));
+                col.addView(wideBtn(SahraPiper.installed() ? "Yeniden kur / güncelle" : "Kurulumu başlat", false, () -> {
+                    try {
+                        dlg.dismiss();
+                        SahraPiper.startSetup(mActivity);
+                    } catch (Exception e) {
+                        toast("Kurulum başlatılamadı: " + e.getMessage());
+                    }
+                }));
+            }
             if (engNow.equals("eleven")) {
                 String k = SahraGemini.elevenKey(mActivity);
                 col.addView(wideBtn("ElevenLabs anahtarı: …" + k.substring(Math.max(0, k.length() - 4)) + " (değiştir)", false, () -> askElevenKey(dlg)));
