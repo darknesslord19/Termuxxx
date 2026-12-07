@@ -458,6 +458,65 @@ public class SahraPages {
         toast("Kopyalandı");
     }
 
+    private String mGenderFilter = "";
+
+    /** Gemini voices with gender labels; tapping one reads the test sentence in it and selects it. */
+    private void showGeminiVoices(final LinearLayout col, final String test) {
+        final LinearLayout box = new LinearLayout(mActivity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        col.addView(box);
+        box.addView(muted("Sesler yükleniyor…", 13));
+        new Thread(() -> {
+            final List<SahraGemini.Voice> list = SahraGemini.fetchVoices(mActivity);
+            mActivity.runOnUiThread(() -> renderGemini(box, list, test));
+        }).start();
+    }
+
+    private void renderGemini(final LinearLayout box, final List<SahraGemini.Voice> list, final String test) {
+        box.removeAllViews();
+        final String cur = SahraGemini.selected(mActivity);
+        LinearLayout f = row();
+        for (final String g : new String[]{"", "Kadın", "Erkek"}) {
+            boolean on = g.equals(mGenderFilter);
+            TextView b = text(g.isEmpty() ? "Hepsi" : g, 13, SahraTheme.TEXT);
+            b.setGravity(android.view.Gravity.CENTER);
+            b.setPadding(dp(12), dp(8), dp(12), dp(8));
+            b.setBackground(on ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+            b.setOnClickListener(x -> {
+                mGenderFilter = g;
+                renderGemini(box, list, test);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(6));
+            f.addView(b, lp);
+        }
+        box.addView(f);
+        for (final SahraGemini.Voice v : list) {
+            if (!mGenderFilter.isEmpty() && !v.gender.equals(mGenderFilter)) continue;
+            boolean on = v.name.equals(cur);
+            LinearLayout card = new LinearLayout(mActivity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(16), dp(10), dp(16), dp(10));
+            card.setBackground(on ? SahraTheme.accent(mActivity, 14) : SahraTheme.shape(mActivity, pal().surface, pal().border, 14));
+            TextView t = text((on ? "✓ " : "") + v.name + " · " + v.gender, 15, SahraTheme.TEXT);
+            t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            card.addView(t);
+            if (!v.desc.isEmpty()) card.addView(muted(v.desc, 12));
+            card.setOnClickListener(x -> {
+                SahraGemini.select(mActivity, v.name);
+                SahraSpeech.get(mActivity).stop();
+                toast(v.name + " (" + v.gender + ") okuyor…");
+                SahraGemini.speak(mActivity, test, v.name, SahraSpeech.rate(mActivity), null,
+                    msg -> mActivity.runOnUiThread(() -> toast("Gemini ses hatası: " + msg)));
+                renderGemini(box, list, test);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+            box.addView(card, lp);
+        }
+        box.addView(muted("Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir.", 12));
+    }
+
     /** Drawer to choose the speaking voice, speed and pitch, with a listen button. */
     private void showVoiceSheet() {
         final LinearLayout col = new LinearLayout(mActivity);
@@ -471,6 +530,29 @@ public class SahraPages {
         sp.loadVoices(mActivity, voices -> {
             col.removeAllViews();
             final String test = "Merhaba, ben Sahra. Bugün sana nasıl yardımcı olabilirim?";
+
+            col.addView(label("Ses motoru"));
+            LinearLayout eng = row();
+            final boolean gem = SahraGemini.engineOn(mActivity);
+            for (final boolean g : new boolean[]{false, true}) {
+                TextView b = text((g == gem ? "✓ " : "") + (g ? "Gemini (gerçekçi)" : "Telefon sesi"), 13, SahraTheme.TEXT);
+                b.setGravity(android.view.Gravity.CENTER);
+                b.setPadding(dp(12), dp(10), dp(12), dp(10));
+                b.setBackground(g == gem ? SahraTheme.accent(mActivity, 12) : SahraTheme.shape(mActivity, pal().surface, pal().border, 12));
+                b.setOnClickListener(x -> {
+                    if (g && !SahraGemini.hasKey(mActivity)) {
+                        toast("Önce Bağlantılar'dan Gemini anahtarı ekle");
+                        return;
+                    }
+                    SahraGemini.setEngine(mActivity, g);
+                    dlg.dismiss();
+                    mActivity.runOnUiThread(this::showVoiceSheet);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(6));
+                eng.addView(b, lp);
+            }
+            col.addView(eng);
 
             col.addView(label("Konuşma hızı"));
             final TextView rl = muted("", 12);
@@ -504,12 +586,16 @@ public class SahraPages {
                 @Override
                 public void onStopTrackingTouch(android.widget.SeekBar s) {
                     SahraSpeech.setRatePitch(mActivity, 0.5f + rate.getProgress() / 100f, 0.7f + pitch.getProgress() / 100f * 0.8f);
-                    sp.speakWith(test, null);
+                    if (!gem) sp.speakWith(test, null);
                 }
             };
             rate.setOnSeekBarChangeListener(l);
             pitch.setOnSeekBarChangeListener(l);
 
+            if (gem) {
+                showGeminiVoices(col, test);
+                return;
+            }
             col.addView(label("Sesler (" + voices.size() + ")"));
             if (voices.isEmpty()) {
                 col.addView(muted("Türkçe ses bulunamadı. Aşağıdan ses indir.", 13));

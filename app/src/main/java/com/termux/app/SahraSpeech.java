@@ -74,6 +74,24 @@ final class SahraSpeech {
                 }
                 if (mReady) {
                     mTts.setLanguage(new Locale("tr", "TR"));
+                    mTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        @Override
+                        public void onStart(String id) {
+                        }
+
+                        @Override
+                        public void onDone(String id) {
+                            if ("sahra-end".equals(id)) {
+                                Runnable d = mOnDone;
+                                mOnDone = null;
+                                if (d != null) d.run();
+                            }
+                        }
+
+                        @Override
+                        public void onError(String id) {
+                        }
+                    });
                     for (Runnable x : run) x.run();
                 }
             });
@@ -114,17 +132,41 @@ final class SahraSpeech {
         mTts.setPitch(pitch(mContext));
     }
 
+    private volatile Runnable mOnDone;
+
     void stop() {
+        mOnDone = null;
+        SahraGemini.stop();
         if (mTts != null && mReady) mTts.stop();
+    }
+
+    /** Reads aloud and calls onDone (UI-agnostic thread) when finished; stop() cancels it. */
+    void speak(final String text, final Runnable onDone) {
+        stop();
+        mOnDone = onDone;
+        if (SahraGemini.engineOn(mContext) && SahraGemini.hasKey(mContext)) {
+            SahraGemini.speak(mContext, text, SahraGemini.selected(mContext), rate(mContext), () -> {
+                Runnable d = mOnDone;
+                mOnDone = null;
+                if (d != null) d.run();
+            }, msg -> speakPhone(text, null));
+        } else {
+            speakPhone(text, null);
+        }
     }
 
     /** Speaks sentence by sentence with small pauses, which sounds much more like a person. */
     void speak(final String text) {
-        speakWith(text, null);
+        speak(text, null);
     }
 
     /** Speaks with a given voice (for previews) or the chosen one when voice is null. */
     void speakWith(final String text, final String voice) {
+        stop();
+        speakPhone(text, voice);
+    }
+
+    private void speakPhone(final String text, final String voice) {
         withTts(() -> {
             if (voice != null) {
                 for (Voice v : voices()) if (v.getName().equals(voice)) mTts.setVoice(v);
@@ -144,6 +186,7 @@ final class SahraSpeech {
                 mTts.playSilentUtterance(strong ? 280 : 140, TextToSpeech.QUEUE_ADD, "sahra-p" + n);
                 first = false;
             }
+            mTts.playSilentUtterance(10, TextToSpeech.QUEUE_ADD, "sahra-end");
         });
     }
 }

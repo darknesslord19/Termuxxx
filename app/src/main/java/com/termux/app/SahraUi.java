@@ -771,6 +771,7 @@ public class SahraUi {
                     if (parsed.prose.isEmpty()) removeBubble(pending[0]);
                     else {
                         pending[0].setText(parsed.prose);
+                        addListenChip(pending[0], parsed.prose);
                     }
                 });
                 StringBuilder results = new StringBuilder();
@@ -838,6 +839,36 @@ public class SahraUi {
     private void removeBubble(TextView t) {
         mChatMessages.removeView(t);
         mBubbles.remove(t);
+    }
+
+    private TextView mListening;
+
+    /** A small "Dinle" button under an answer: tap to hear it, tap again to stop. */
+    private void addListenChip(final TextView bubble, final String prose) {
+        final String clean = speakable(prose);
+        if (clean.isEmpty()) return;
+        final TextView[] self = new TextView[1];
+        self[0] = chipBtn("🔊 Dinle", () -> {
+            SahraSpeech sp = SahraSpeech.get(mActivity);
+            if (mListening == self[0]) {
+                sp.stop();
+                self[0].setText("🔊 Dinle");
+                mListening = null;
+                return;
+            }
+            if (mListening != null) mListening.setText("🔊 Dinle");
+            mListening = self[0];
+            self[0].setText("⏹ Durdur");
+            sp.speak(clean, () -> mActivity.runOnUiThread(() -> {
+                if (mListening == self[0]) {
+                    mListening = null;
+                    self[0].setText("🔊 Dinle");
+                }
+            }));
+        });
+        ((LinearLayout.LayoutParams) self[0].getLayoutParams()).setMargins(dp(4), dp(2), 0, dp(4));
+        int idx = mChatMessages.indexOfChild(bubble);
+        if (idx >= 0) mChatMessages.addView(self[0], idx + 1);
     }
 
     private TextView chipBtn(String label, Runnable r) {

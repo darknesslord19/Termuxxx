@@ -388,7 +388,7 @@ public final class SahraProviders {
         return t.isEmpty() ? "(boş yanıt)" : t;
     }
 
-    private static String get(String url, String[][] headers) throws Exception {
+    static String get(String url, String[][] headers) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         try {
             con.setRequestMethod("GET");
@@ -439,7 +439,7 @@ public final class SahraProviders {
         return out;
     }
 
-    private static String post(String url, String[][] headers, String body) throws Exception {
+    static String post(String url, String[][] headers, String body) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         try {
             con.setRequestMethod("POST");
