@@ -799,6 +799,7 @@ public class SahraUi {
         l.setTextSize(14f);
         l.setTextColor(SahraTheme.TEXT);
         l.setPadding(0, dp(10), 0, 0);
+        l.setGravity(Gravity.CENTER);
         t.addView(l);
         t.setOnClickListener(v -> {
             dlg[0].dismiss();
