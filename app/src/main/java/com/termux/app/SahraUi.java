@@ -781,10 +781,39 @@ public class SahraUi {
     private final List<SahraAttach.Item> mPending = new ArrayList<>();
     private final java.util.Set<String> mShownImages = new java.util.HashSet<>();
 
+    private View attachTile(int icon, String label, final Runnable r, final android.app.Dialog[] dlg) {
+        LinearLayout t = new LinearLayout(mActivity);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(6), dp(16), dp(6), dp(14));
+        t.setBackground(shape(pal().surface, pal().border, 16));
+        android.widget.ImageView iv = new android.widget.ImageView(mActivity);
+        android.graphics.drawable.Drawable d = mActivity.getDrawable(icon).mutate();
+        d.setTint(SahraTheme.TEXT);
+        iv.setImageDrawable(d);
+        iv.setPadding(dp(14), dp(14), dp(14), dp(14));
+        iv.setBackground(SahraTheme.shape(mActivity, SahraTheme.blend(pal().mid, pal().border, 0.35f), 0, 30));
+        t.addView(iv, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        TextView l = new TextView(mActivity);
+        l.setText(label);
+        l.setTextSize(14f);
+        l.setTextColor(SahraTheme.TEXT);
+        l.setPadding(0, dp(10), 0, 0);
+        t.addView(l);
+        t.setOnClickListener(v -> {
+            dlg[0].dismiss();
+            r.run();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
     private void openAttachMenu() {
         if (mWaiting) return;
-        List<SahraDialog.Row> rows = new ArrayList<>();
-        rows.add(new SahraDialog.Row("📷  Kamera", "Fotoğraf çek ve ekle", false, true, null, () -> {
+        final android.app.Dialog[] dlg = new android.app.Dialog[1];
+        Runnable camera = () -> {
             try {
                 android.content.ContentValues v = new android.content.ContentValues();
                 v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "sahra_" + System.currentTimeMillis() + ".jpg");
@@ -796,8 +825,8 @@ public class SahraUi {
             } catch (Exception e) {
                 toast("Kamera açılamadı");
             }
-        }));
-        rows.add(new SahraDialog.Row("🖼  Fotoğraflar", "Galeriden bir veya birkaç resim seç", false, true, null, () -> {
+        };
+        Runnable photos = () -> {
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
             i.setType("image/*");
             i.putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -806,8 +835,8 @@ public class SahraUi {
             } catch (Exception e) {
                 toast("Galeri açılamadı");
             }
-        }));
-        rows.add(new SahraDialog.Row("📁  Dosyalar", "APK, PDF, kod, metin, zip… her türlü dosya", false, true, null, () -> {
+        };
+        Runnable files = () -> {
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
             i.setType("*/*");
             i.putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -816,8 +845,22 @@ public class SahraUi {
             } catch (Exception e) {
                 toast("Dosya seçici açılamadı");
             }
-        }));
-        SahraDialog.menuSheet(mActivity, "Sohbete ekle", rows).show();
+        };
+        LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setTag("compact");
+        LinearLayout row = new LinearLayout(mActivity);
+        row.addView(attachTile(R.drawable.ic_camera, "Kamera", camera, dlg));
+        row.addView(attachTile(R.drawable.ic_image, "Fotoğraflar", photos, dlg));
+        row.addView(attachTile(R.drawable.ic_file_upload, "Dosyalar", files, dlg));
+        col.addView(row);
+        TextView hint = new TextView(mActivity);
+        hint.setText("APK, PDF, kod, zip… her türlü dosya eklenebilir. Resimleri yapay zekâ görür ve düzenletebilirsin.");
+        hint.setTextSize(12f);
+        hint.setTextColor(SahraTheme.MUTED);
+        hint.setPadding(dp(6), dp(12), dp(6), dp(8));
+        col.addView(hint);
+        dlg[0] = SahraDialog.sheet(mActivity, "Sohbete ekle", col);
     }
 
     boolean onAttachResult(int req, int result, android.content.Intent data) {
