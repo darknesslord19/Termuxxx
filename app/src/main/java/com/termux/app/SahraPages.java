@@ -548,6 +548,59 @@ public class SahraPages {
         box.addView(muted((piper ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. Ücretsiz ve çevrimdışı çalışır, kota yok. Ses telefonda üretilir, ilk okuma yavaş olabilir. Ton kaydırıcısı etkisizdir." : edge ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. Ücretsiz, anahtar gerekmez, internet gerekir. Resmî olmayan bir yol olduğu için Microsoft değiştirirse çalışmayabilir. Hız ve ton kaydırıcıları profile eklenir." : eleven ? "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet gerekir; her okuma ElevenLabs kredinden düşer (ücretsiz planda ayda 10.000 karakter). Ücretsiz planda yalnızca hazır (premade) ve kendi seslerin çalışır. Ses tonu kaydırıcısı etkisizdir." : "Bir sese dokununca örnek cümleyi o sesle okur ve seçer. İnternet ve Gemini anahtarı gerekir; kullanım Gemini kotandan düşer. Ses tonu kaydırıcısı Gemini'de etkisizdir."), 12));
     }
 
+
+    /** Drawer to pick the shell prompt style, with a live coloured preview. */
+    private void showPromptSheet() {
+        final LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final TextView preview = new TextView(mActivity);
+        preview.setTextSize(13f);
+        preview.setTextColor(0xFFECE6FA);
+        preview.setTypeface(SahraFonts.forArea(mActivity, SahraFonts.AREA_TERM, android.graphics.Typeface.MONOSPACE));
+        preview.setPadding(dp(14), dp(12), dp(14), dp(12));
+        preview.setMinLines(5);
+        preview.setBackground(SahraTheme.shape(mActivity, 0xFF000000, pal().border, 14));
+        col.addView(label("Önizleme"));
+        col.addView(preview, matchWrap(0, 0, 0, dp(8)));
+        col.addView(label("Stil seç"));
+        final LinearLayout box = new LinearLayout(mActivity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        col.addView(box);
+        col.addView(muted("Seçtiğin stil yeni açılan oturumlarda kullanılır; açık oturumlar eski haliyle kalır. Ayar ~/.sahra klasörüne yazılır, ~/.bashrc dosyasına tek satırlık bir blok eklenir (eski dosyanın yedeği ~/.bashrc.sahra-yedek). Şimdiki'yi seçersen Termux'un kendi görünümü döner.", 12));
+        final Runnable[] draw = new Runnable[1];
+        draw[0] = () -> {
+            String cur = SahraPrompt.current(mActivity);
+            box.removeAllViews();
+            for (final String[] st : SahraPrompt.STYLES) {
+                boolean on = st[0].equals(cur);
+                if (on) preview.setText(SahraPrompt.preview(st[3]));
+                LinearLayout card = new LinearLayout(mActivity);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(16), dp(10), dp(16), dp(10));
+                card.setBackground(on ? SahraTheme.accent(mActivity, 14) : SahraTheme.shape(mActivity, pal().surface, pal().border, 14));
+                TextView t = text((on ? "✓ " : "") + st[1], 15, SahraTheme.TEXT);
+                t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                card.addView(t);
+                card.addView(muted(st[2], 12));
+                card.setOnClickListener(x -> {
+                    String err = SahraPrompt.apply(mActivity, st[0]);
+                    if (err != null) {
+                        toast("Kaydedilemedi: " + err);
+                        return;
+                    }
+                    preview.setText(SahraPrompt.preview(st[3]));
+                    toast(st[1] + " seçildi · yeni oturumda geçerli");
+                    draw[0].run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+                box.addView(card, lp);
+            }
+        };
+        draw[0].run();
+        SahraDialog.sheet(mActivity, "Komut satırı stili", col);
+    }
+
     /** Drawer to choose the speaking voice, speed and pitch, with a listen button. */
     private void showVoiceSheet() {
         final LinearLayout col = new LinearLayout(mActivity);
@@ -904,6 +957,7 @@ public class SahraPages {
 
         list.addView(label("Terminal"));
         list.addView(item("Terminal renkleri", "Arka plan ve yazı rengi · şu an " + (SahraTermColors.bg(mActivity) == 0 && SahraTermColors.fg(mActivity) == 0 ? "siyah / beyaz (varsayılan)" : "özel"), "Seç", this::showTermColorsSheet));
+        list.addView(item("Komut satırı stili", SahraPrompt.nameOf(SahraPrompt.current(mActivity)) + " · " + (SahraPrompt.STYLES.length - 1) + " stil · yeni oturumlarda geçerli", "Seç", this::showPromptSheet));
         list.addView(item("Ekstra tuşlar", "ESC, CTRL, ALT, oklar, HOME, END, PGUP, PGDN", "Aç / Kapat", () -> {
             mActivity.toggleTerminalToolbar();
             toast("Ekstra tuşlar değiştirildi");
