@@ -515,8 +515,25 @@ public class SahraUi {
     private void refresh() {
         SahraSuggest.invalidate();
         if (mTab == TAB_IDE) {
-            TerminalView tv = mActivity.getTerminalView();
-            if (tv != null) tv.onScreenUpdated();
+            TerminalSession cur = mActivity.getCurrentSession();
+            TermuxTerminalSessionActivityClient sc = mActivity.getTermuxTerminalSessionClient();
+            if ((cur == null || !cur.isRunning()) && sc != null) {
+                // The shell has ended (e.g. killed): start a fresh one and drop the dead one.
+                sc.addNewSession(false, null);
+                TerminalSession fresh = mActivity.getCurrentSession();
+                if (cur != null && cur != fresh) {
+                    sc.removeFinishedSession(cur);
+                    if (fresh != null) sc.setCurrentSession(fresh);
+                }
+                toast("Terminal yenilendi");
+            } else {
+                TerminalView tv = mActivity.getTerminalView();
+                if (tv != null) {
+                    tv.onScreenUpdated();
+                    tv.invalidate();
+                }
+                toast("Yenilendi");
+            }
         } else if (mTab == TAB_FILES) {
             loadDir(mDir);
         } else {
