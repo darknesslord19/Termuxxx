@@ -175,6 +175,9 @@ public class SahraUi {
             TerminalSession cur = mActivity.getCurrentSession();
             if (c != null && cur != null) c.renameSession(cur);
         });
+        setIconLabel(R.id.nav_sahra, R.drawable.ic_nav_sahra, "Sahra", 20);
+        setIconLabel(R.id.nav_ide, R.drawable.ic_nav_termux, "Termux", 20);
+        setIconLabel(R.id.nav_files, R.drawable.ic_nav_files, "Dosyalar", 20);
         setIcon(R.id.btn_theme, R.drawable.ic_palette);
         setIcon(R.id.btn_refresh, R.drawable.ic_refresh);
         setIconLabel(R.id.toggle_keyboard_button, R.drawable.ic_keyboard, "Klavye");
@@ -386,10 +389,14 @@ public class SahraUi {
     }
 
     private void setIconLabel(int id, int drawable, String label) {
+        setIconLabel(id, drawable, label, 17);
+    }
+
+    private void setIconLabel(int id, int drawable, String label, int sizeDp) {
         TextView t = (TextView) mActivity.findViewById(id);
         android.graphics.drawable.Drawable d = mActivity.getDrawable(drawable).mutate();
         d.setTint(SahraTheme.TEXT);
-        int s = dp(17);
+        int s = dp(sizeDp);
         d.setBounds(0, 0, s, s);
         android.text.SpannableString sp = new android.text.SpannableString("  " + label);
         int align = android.os.Build.VERSION.SDK_INT >= 29
