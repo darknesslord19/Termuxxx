@@ -61,7 +61,7 @@ final class SahraBrowser {
     }
 
     /** Selected text first, then links on screen; asks when there are several, offers typing when none. */
-    static void openFromTerminal(final Activity a, String selected, TerminalSession session) {
+    static void openFromTerminal(final Activity a, String selected, TerminalSession session, final boolean external) {
         List<String> found = find(selected);
         if (found.isEmpty() && session != null) {
             try {
@@ -70,18 +70,30 @@ final class SahraBrowser {
             }
         }
         if (found.size() == 1) {
-            open(a, found.get(0));
+            go(a, found.get(0), external);
         } else if (found.isEmpty()) {
             SahraDialog.input(a, "Açılacak adres (örn. 127.0.0.1:8765)", "127.0.0.1:", "Aç", v -> {
                 String u = normalize(v);
-                if (u.length() > 8) open(a, u);
+                if (u.length() > 8) go(a, u, external);
             });
         } else {
             List<SahraDialog.Row> rows = new ArrayList<>();
             for (final String u : found.subList(0, Math.min(found.size(), 12))) {
-                rows.add(new SahraDialog.Row(u, "Uygulama içinde aç", false, true, null, () -> open(a, u)));
+                rows.add(new SahraDialog.Row(u, external ? "Dış tarayıcıda aç" : "Uygulama içinde aç", false, true, null, () -> go(a, u, external)));
             }
             SahraDialog.menuSheet(a, "Hangi adres?", rows);
+        }
+    }
+
+    static void go(Activity a, String url, boolean external) {
+        if (!external) {
+            open(a, url);
+            return;
+        }
+        try {
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(a, "Dış tarayıcı bulunamadı", Toast.LENGTH_SHORT).show();
         }
     }
 
