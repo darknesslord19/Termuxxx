@@ -108,6 +108,7 @@ public final class SahraDialog {
 
         android.widget.ScrollView sv = new android.widget.ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
+        sv.setNestedScrollingEnabled(true);
         sv.addView(body);
         int h = "compact".equals(body.getTag()) ? ViewGroup.LayoutParams.WRAP_CONTENT
             : (int) (c.getResources().getDisplayMetrics().heightPixels * 0.62f);
