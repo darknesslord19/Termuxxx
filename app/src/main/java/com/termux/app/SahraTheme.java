@@ -41,7 +41,27 @@ public final class SahraTheme {
         {"Şeftali", 0xFFFF8A65, 0.42f, 1f},
         {"Toprak", 0xFF8D6E63, 0.38f, 0.85f},
         {"Siber", 0xFF76FF03, 0.80f, 0.7f},
-        {"Kuzey ışığı", 0xFF1DE9B6, 0.60f, 0.8f}};
+        {"Kuzey ışığı", 0xFF1DE9B6, 0.60f, 0.8f},
+        // Added from colour palettes. Always append at the end so saved theme indexes stay valid.
+        {"Zeytin altını", 0xFFA4955B, 0.50f, 0.95f},
+        {"Pudra pembe", 0xFFF3A8B5, 0.40f, 1f},
+        {"Kiremit", 0xFFE97451, 0.62f, 1f},
+        {"Yağ yeşili", 0xFFB5C267, 0.65f, 0.85f},
+        {"Şarap", 0xFFC8325F, 0.75f, 0.9f},
+        {"Kızıl turuncu", 0xFFD9630A, 0.75f, 0.95f},
+        {"Vista Blue", 0xFF84ABD6, 0.45f, 1f},
+        {"Mindaro", 0xFFFEFFB9, 0.40f, 0.9f},
+        {"Cocoa Dust", 0xFF9C7F88, 0.22f, 0.9f},
+        {"Oat Silk", 0xFFF3E7D9, 0.18f, 0.95f},
+        {"Lavender Blush", 0xFFFFE8EE, 0.30f, 1f},
+        {"Blush", 0xFFD37E91, 0.45f, 1f},
+        {"Dun", 0xFFD8C7B5, 0.22f, 0.95f},
+        {"Walnut Brown", 0xFFA39B91, 0.12f, 0.9f},
+        {"Moss", 0xFF8FA05E, 0.55f, 0.85f},
+        {"Eggshell", 0xFFF0EADC, 0.20f, 0.95f},
+        {"Vanilla", 0xFFF7E8B1, 0.40f, 0.95f},
+        {"Rose Taupe", 0xFF937181, 0.30f, 0.95f},
+        {"Kömür", 0xFF6B7C88, 0.16f, 0.5f}};
     private static final int MONET = 10;
 
     public static final String[] NAMES = new String[T.length];
