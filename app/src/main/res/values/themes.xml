@@ -52,4 +52,19 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
+
+    <!-- Sahra screens (settings, help): dark base, colors are then set from the chosen theme in code. -->
+    <style name="Theme.SahraScreen" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/sahra_accent</item>
+        <item name="colorPrimaryDark">@color/sahra_bg</item>
+        <item name="colorAccent">@color/sahra_accent</item>
+        <item name="android:textColorPrimary">@color/sahra_text</item>
+        <item name="android:windowBackground">@color/sahra_bg</item>
+    </style>
+    <style name="Theme.SahraScreen.Bar" parent="Theme.AppCompat">
+        <item name="colorPrimary">@color/sahra_surface</item>
+        <item name="colorPrimaryDark">@color/sahra_bg</item>
+        <item name="colorAccent">@color/sahra_accent</item>
+        <item name="android:windowBackground">@color/sahra_bg</item>
+    </style>
 </resources>

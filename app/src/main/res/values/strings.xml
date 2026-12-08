@@ -52,7 +52,7 @@
     <string name="title_create_named_session">New named session</string>
     <string name="action_create_named_session_confirm">Create</string>
 
-    <string name="action_toggle_soft_keyboard">Keyboard</string>
+    <string name="action_toggle_soft_keyboard">Klavye</string>
 
     <string name="msg_enabling_terminal_toolbar">Enabling Terminal Toolbar</string>
     <string name="msg_disabling_terminal_toolbar">Disabling Terminal Toolbar</string>
@@ -136,72 +136,67 @@
 
 
     <!-- Termux Settings -->
-    <string name="title_activity_termux_settings">&TERMUX_APP_NAME; Settings</string>
+    <string name="title_activity_termux_settings">&TERMUX_APP_NAME; Ayarları</string>
 
     <!-- Termux App Preferences -->
     <string name="termux_preferences_title">&TERMUX_APP_NAME;</string>
-    <string name="termux_preferences_summary">Preferences for &TERMUX_APP_NAME; app</string>
+    <string name="termux_preferences_summary">&TERMUX_APP_NAME; uygulama ayarları</string>
 
         <!-- Debugging Preferences -->
-        <string name="termux_debugging_preferences_title">Debugging</string>
-        <string name="termux_debugging_preferences_summary">Preferences for debugging</string>
+        <string name="termux_debugging_preferences_title">Hata ayıklama</string>
+        <string name="termux_debugging_preferences_summary">Hata ayıklama ayarları</string>
 
             <!-- Logging Category -->
-            <string name="termux_logging_header">Logging</string>
+            <string name="termux_logging_header">Günlük kaydı</string>
 
                 <!-- Log Level -->
-                <string name="termux_log_level_title">Log Level</string>
+                <string name="termux_log_level_title">Günlük düzeyi</string>
 
                 <!-- Terminal View Key Logging -->
-                <string name="termux_terminal_view_key_logging_enabled_title">Terminal View Key Logging</string>
-                <string name="termux_terminal_view_key_logging_enabled_off">Logs will not have entries for terminal view keys. (Default)</string>
-                <string name="termux_terminal_view_key_logging_enabled_on">Logcat logs will have entries for terminal view keys.
-                    These are very verbose and should be disabled under normal circumstances or will cause performance issues.</string>
+                <string name="termux_terminal_view_key_logging_enabled_title">Terminal tuş günlüğü</string>
+                <string name="termux_terminal_view_key_logging_enabled_off">Terminal tuşları günlüğe yazılmaz. (Varsayılan)</string>
+                <string name="termux_terminal_view_key_logging_enabled_on">Terminal tuşları günlüğe yazılır. Çok ayrıntılıdır, olağan kullanımda kapalı olmalı, yoksa yavaşlatır.</string>
 
                 <!-- Plugin Error Notifications -->
-                <string name="termux_plugin_error_notifications_enabled_title">Plugin Error Notifications</string>
-                <string name="termux_plugin_error_notifications_enabled_off">Disable flashes and notifications for plugin errors.</string>
-                <string name="termux_plugin_error_notifications_enabled_on">Show flashes and notifications for plugin errors. (Default)</string>
+                <string name="termux_plugin_error_notifications_enabled_title">Eklenti hata bildirimleri</string>
+                <string name="termux_plugin_error_notifications_enabled_off">Eklenti hataları için uyarı ve bildirimler kapalı.</string>
+                <string name="termux_plugin_error_notifications_enabled_on">Eklenti hataları için uyarı ve bildirim göster. (Varsayılan)</string>
 
                 <!-- Crash Report Notifications -->
-                <string name="termux_crash_report_notifications_enabled_title">Crash Report Notifications</string>
-                <string name="termux_crash_report_notifications_enabled_off">Disable notifications for crash reports.</string>
-                <string name="termux_crash_report_notifications_enabled_on">Show notifications for crash reports. (Default)</string>
+                <string name="termux_crash_report_notifications_enabled_title">Çökme raporu bildirimleri</string>
+                <string name="termux_crash_report_notifications_enabled_off">Çökme raporu bildirimleri kapalı.</string>
+                <string name="termux_crash_report_notifications_enabled_on">Çökme raporu bildirimlerini göster. (Varsayılan)</string>
 
 
         <!-- Terminal IO Preferences -->
-        <string name="termux_terminal_io_preferences_title">Terminal I/O</string>
-        <string name="termux_terminal_io_preferences_summary">Preferences for terminal I/O</string>
+        <string name="termux_terminal_io_preferences_title">Terminal giriş/çıkış</string>
+        <string name="termux_terminal_io_preferences_summary">Klavye ve giriş ayarları</string>
 
             <!-- Keyboard Category -->
-            <string name="termux_keyboard_header">Keyboard</string>
+            <string name="termux_keyboard_header">Klavye</string>
 
                 <!-- Soft Keyboard -->
-                <string name="termux_soft_keyboard_enabled_title">Soft Keyboard Enabled</string>
-                <string name="termux_soft_keyboard_enabled_off">Soft keyboard will be disabled.</string>
-                <string name="termux_soft_keyboard_enabled_on">Soft keyboard will be enabled. (Default)</string>
+                <string name="termux_soft_keyboard_enabled_title">Ekran klavyesi açık</string>
+                <string name="termux_soft_keyboard_enabled_off">Ekran klavyesi kapalı olur.</string>
+                <string name="termux_soft_keyboard_enabled_on">Ekran klavyesi açık olur. (Varsayılan)</string>
 
                 <!-- Soft Keyboard Only If No Hardware-->
-                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_title">Soft Keyboard Only If No Hardware</string>
-                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_off">Soft keyboard will be enabled even if
-                    hardware keyboard is connected. (Default)</string>
-                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_on">Soft keyboard will be enabled only if
-                    no hardware keyboard is connected.</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_title">Ekran klavyesi yalnızca donanım klavyesi yoksa</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_off">Donanım klavyesi bağlıyken de ekran klavyesi açık olur. (Varsayılan)</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_on">Ekran klavyesi yalnızca donanım klavyesi bağlı değilken açık olur.</string>
 
 
         <!-- Terminal View Preferences -->
-        <string name="termux_terminal_view_preferences_title">Terminal View</string>
-        <string name="termux_terminal_view_preferences_summary">Preferences for terminal view</string>
+        <string name="termux_terminal_view_preferences_title">Terminal görünümü</string>
+        <string name="termux_terminal_view_preferences_summary">Terminal görünüm ayarları</string>
 
             <!-- View Category -->
-            <string name="termux_terminal_view_view_header">View</string>
+            <string name="termux_terminal_view_view_header">Görünüm</string>
 
                 <!-- Terminal View Margin Adjustment -->
-                <string name="termux_terminal_view_terminal_margin_adjustment_title">Terminal Margin Adjustment</string>
-                <string name="termux_terminal_view_terminal_margin_adjustment_off">Terminal margin adjustment will be disabled.</string>
-                <string name="termux_terminal_view_terminal_margin_adjustment_on">Terminal margin adjustment will be enabled.
-                    It should be enabled to try to fix the issue where soft keyboard covers part of extra keys/terminal view.
-                    If it causes screen flickering on your devices, then disable it. (Default)</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_title">Terminal kenar boşluğu ayarı</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_off">Kenar boşluğu ayarı kapalı olur.</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_on">Kenar boşluğu ayarı açık olur. Ekran klavyesi ek tuşların veya terminalin bir kısmını kapatıyorsa açık kalmalı. Ekranda titremeye yol açarsa kapat. (Varsayılan)</string>
 
 
 
@@ -230,10 +225,10 @@
 
 
     <!-- About Preference -->
-    <string name="about_preference_title">About</string>
+    <string name="about_preference_title">Hakkında</string>
 
     <!-- Donate Preference -->
-    <string name="donate_preference_title">Donate</string>
+    <string name="donate_preference_title">Bağış</string>
 
 
     <string name="sahra_tab_sahra">✦ Sahra</string>

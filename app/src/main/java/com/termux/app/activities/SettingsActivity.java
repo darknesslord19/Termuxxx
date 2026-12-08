@@ -44,6 +44,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         AppCompatActivityUtils.setToolbar(this, com.termux.shared.R.id.toolbar);
         AppCompatActivityUtils.setShowBackButtonInActionBar(this, true);
+        com.termux.app.SahraTheme.styleScreen(this);
     }
 
     @Override

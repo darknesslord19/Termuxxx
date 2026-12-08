@@ -175,4 +175,17 @@ public final class SahraTheme {
         Palette p = get(c);
         view.setButtonColors(TEXT, Color.WHITE, p.surface, p.accL);
     }
+
+    /** Colors a plain screen (settings, help) from the chosen theme: gradient background, status bar, bar. */
+    public static void styleScreen(android.app.Activity a) {
+        Palette p = get(a);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{p.top, p.mid, p.bottom});
+        a.getWindow().setBackgroundDrawable(bg);
+        a.getWindow().setStatusBarColor(p.status);
+        a.getWindow().setNavigationBarColor(p.bottom);
+        android.view.View tb = a.findViewById(com.termux.shared.R.id.toolbar);
+        if (tb != null) tb.setBackgroundColor(p.top);
+        android.view.View tc = a.findViewById(com.termux.shared.R.id.toolbar_container);
+        if (tc != null) tc.setBackgroundColor(p.top);
+    }
 }
