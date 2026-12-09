@@ -162,6 +162,20 @@ final class SahraBackup {
         return prefs(c).getBoolean("auto_" + kind, false);
     }
 
+    static String treeName(Context c) {
+        String t = prefs(c).getString("auto_tree", "");
+        if (t.isEmpty()) return "";
+        try {
+            return Uri.decode(DocumentsContract.getTreeDocumentId(Uri.parse(t)));
+        } catch (Exception e) {
+            return t;
+        }
+    }
+
+    static String lastStatus(Context c) {
+        return prefs(c).getString("auto_status", "Henüz otomatik yedek alınmadı");
+    }
+
     static void setAuto(Context c, String kind, boolean on) {
         SharedPreferences.Editor e = prefs(c).edit().putBoolean("auto_" + kind, on);
         // A newly enabled backup waits for its next planned time instead of running at once.
