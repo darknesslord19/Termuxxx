@@ -21,6 +21,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
@@ -32,12 +33,13 @@ final class SahraBackup {
 
     static final int REQ_SAVE = 7731, REQ_OPEN = 7732, REQ_TREE = 7733;
     private static final int JOB_ID = 7734;
-    /** key, label, interval in ms, backups kept. */
+    /** key, label, backups kept. */
     static final Object[][] KINDS = {
-        {"daily", "Günlük", 24L * 3600_000L, 7},
-        {"weekly", "Haftalık", 7L * 24 * 3600_000L, 4},
-        {"monthly", "Aylık", 30L * 24 * 3600_000L, 12},
+        {"daily", "Günlük", 7},
+        {"weekly", "Haftalık", 4},
+        {"monthly", "Aylık", 12},
     };
+    static final String[] DAYS = {"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"};
     private static volatile boolean sBusy;
 
     static void pickSave(Activity a) {
@@ -161,38 +163,84 @@ final class SahraBackup {
     }
 
     static void setAuto(Context c, String kind, boolean on) {
-        prefs(c).edit().putBoolean("auto_" + kind, on).apply();
+        SharedPreferences.Editor e = prefs(c).edit().putBoolean("auto_" + kind, on);
+        // A newly enabled backup waits for its next planned time instead of running at once.
+        if (on) e.putLong("last_" + kind, System.currentTimeMillis());
+        e.apply();
         reschedule(c);
     }
 
-    static String treeName(Context c) {
-        String t = prefs(c).getString("auto_tree", "");
-        if (t.isEmpty()) return "";
-        try {
-            Uri u = Uri.parse(t);
-            return Uri.decode(DocumentsContract.getTreeDocumentId(u));
-        } catch (Exception e) {
-            return t;
+    static int hour(Context c) { return prefs(c).getInt("auto_hour", 3); }
+    static int minute(Context c) { return prefs(c).getInt("auto_min", 0); }
+    /** Calendar.SUNDAY..SATURDAY (1..7). */
+    static int weekday(Context c) { return prefs(c).getInt("auto_wday", Calendar.SUNDAY); }
+    static int monthDay(Context c) { return prefs(c).getInt("auto_mday", 1); }
+
+    static void setTime(Context c, int h, int m) {
+        prefs(c).edit().putInt("auto_hour", h).putInt("auto_min", m).apply();
+        reschedule(c);
+    }
+
+    static void setWeekday(Context c, int d) {
+        prefs(c).edit().putInt("auto_wday", d).apply();
+        reschedule(c);
+    }
+
+    static void setMonthDay(Context c, int d) {
+        prefs(c).edit().putInt("auto_mday", d).apply();
+        reschedule(c);
+    }
+
+    static String timeText(Context c) {
+        return String.format(Locale.US, "%02d:%02d", hour(c), minute(c));
+    }
+
+    static String when(Context c, String kind) {
+        switch (kind) {
+            case "daily": return "Her gün " + timeText(c);
+            case "weekly": return "Her " + DAYS[weekday(c) - 1] + " " + timeText(c);
+            default: return "Her ayın " + monthDay(c) + ". günü " + timeText(c);
         }
     }
 
-    static String lastStatus(Context c) {
-        return prefs(c).getString("auto_status", "Henüz otomatik yedek alınmadı");
+    /** The latest planned time at or before ref (next=false) or the first planned time after ref (next=true). */
+    static long slot(Context c, String kind, long ref, boolean next) {
+        Calendar cal = Calendar.getInstance();
+        for (int off = next ? 0 : 0; off <= 70; off++) {
+            cal.setTimeInMillis(ref);
+            cal.add(Calendar.DAY_OF_YEAR, next ? off : -off);
+            cal.set(Calendar.HOUR_OF_DAY, hour(c));
+            cal.set(Calendar.MINUTE, minute(c));
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            boolean day = kind.equals("daily")
+                || (kind.equals("weekly") && cal.get(Calendar.DAY_OF_WEEK) == weekday(c))
+                || (kind.equals("monthly") && cal.get(Calendar.DAY_OF_MONTH) == monthDay(c));
+            if (!day) continue;
+            long t = cal.getTimeInMillis();
+            if (next ? t > ref : t <= ref) return t;
+        }
+        return next ? ref + 24L * 3600_000L : 0;
     }
 
-    /** Plans (or cancels) the daily check that creates due backups. */
+    /** Plans (or cancels) the job that fires at the next chosen backup time. */
     static void reschedule(Context c) {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
-            boolean any = false;
-            for (Object[] k : KINDS) if (autoOn(c, (String) k[0])) any = true;
-            if (!any || prefs(c).getString("auto_tree", "").isEmpty()) {
+            long now = System.currentTimeMillis();
+            long first = Long.MAX_VALUE;
+            for (Object[] k : KINDS) {
+                if (autoOn(c, (String) k[0])) first = Math.min(first, slot(c, (String) k[0], now, true));
+            }
+            if (first == Long.MAX_VALUE || prefs(c).getString("auto_tree", "").isEmpty()) {
                 js.cancel(JOB_ID);
                 return;
             }
+            long delay = Math.max(first - now, 1000L);
             JobInfo job = new JobInfo.Builder(JOB_ID, new ComponentName(c, SahraBackupJob.class))
-                .setPeriodic(6L * 3600_000L)
+                .setMinimumLatency(delay)
+                .setOverrideDeadline(delay + 20L * 60_000L)
                 .setPersisted(true)
                 .build();
             js.schedule(job);
@@ -200,7 +248,7 @@ final class SahraBackup {
         }
     }
 
-    /** Creates every backup that is due. Safe to call from any background thread. */
+    /** Creates every backup whose planned time has passed since its last run. */
     static void runDue(Context c) {
         if (!claimQuiet()) return;
         try {
@@ -213,7 +261,8 @@ final class SahraBackup {
                 String key = (String) k[0];
                 if (!autoOn(c, key)) continue;
                 long last = prefs(c).getLong("last_" + key, 0);
-                if (now - last < (Long) k[2]) continue;
+                long due = slot(c, key, now, false);
+                if (due <= last) continue;
                 if (tmp == null) {
                     tmp = new File(c.getCacheDir(), "sahra-otomatik.tar.gz");
                     sh("tar -czf '" + tmp.getAbsolutePath() + "' --exclude=home/storage --exclude=home/.cache --exclude=home/.npm -C '" + TermuxConstants.TERMUX_FILES_DIR_PATH + "' home");
@@ -225,8 +274,8 @@ final class SahraBackup {
                 String prefix = "sahra-" + key + "-";
                 String name = prefix + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".tar.gz";
                 saveToTree(c, Uri.parse(tree), name, tmp);
-                prune(c, Uri.parse(tree), prefix, (Integer) k[3]);
-                prefs(c).edit().putLong("last_" + key, now).apply();
+                prune(c, Uri.parse(tree), prefix, (Integer) k[2]);
+                prefs(c).edit().putLong("last_" + key, due).apply();
                 done.append(k[1]).append(' ');
             }
             if (tmp != null) {
@@ -243,12 +292,43 @@ final class SahraBackup {
         }
     }
 
-    /** Runs a due check in the background when the app opens (in case the planned job has not run yet). */
+    /** Makes one backup in the chosen folder right now (to test the setting). */
+    static void runNow(final Activity a) {
+        final String tree = prefs(a).getString("auto_tree", "");
+        if (tree.isEmpty()) {
+            toast(a, "Önce yedek klasörünü seç");
+            return;
+        }
+        toast(a, "Yedekleniyor…");
+        new Thread(() -> {
+            if (!claim(a)) return;
+            File tmp = new File(a.getCacheDir(), "sahra-simdi.tar.gz");
+            try {
+                sh("tar -czf '" + tmp.getAbsolutePath() + "' --exclude=home/storage --exclude=home/.cache --exclude=home/.npm -C '" + TermuxConstants.TERMUX_FILES_DIR_PATH + "' home");
+                if (!tmp.exists() || tmp.length() == 0) throw new IllegalStateException("yedek oluşturulamadı");
+                saveToTree(a, Uri.parse(tree), "sahra-elle-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".tar.gz", tmp);
+                String msg = "Yedek klasöre kaydedildi (" + (tmp.length() / 1024 / 1024 + 1) + " MB)";
+                prefs(a).edit().putString("auto_status", msg + " · " + new SimpleDateFormat("d MMM HH:mm", new Locale("tr")).format(new Date())).apply();
+                toast(a, msg);
+            } catch (Exception e) {
+                toast(a, "Yedek alınamadı: " + e.getMessage());
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                sBusy = false;
+            }
+        }).start();
+    }
+
+    /** Catches up on a planned backup that was missed (phone off or job delayed), then plans the next one. */
     static void checkOnLaunch(final Context c) {
         boolean any = false;
         for (Object[] k : KINDS) if (autoOn(c, (String) k[0])) any = true;
         if (!any) return;
-        new Thread(() -> runDue(c.getApplicationContext())).start();
+        new Thread(() -> {
+            runDue(c.getApplicationContext());
+            reschedule(c.getApplicationContext());
+        }).start();
     }
 
     private static synchronized boolean claimQuiet() {

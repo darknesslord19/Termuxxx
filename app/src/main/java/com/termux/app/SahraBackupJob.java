@@ -11,6 +11,7 @@ public class SahraBackupJob extends JobService {
     public boolean onStartJob(final JobParameters params) {
         mThread = new Thread(() -> {
             SahraBackup.runDue(getApplicationContext());
+            SahraBackup.reschedule(getApplicationContext());
             jobFinished(params, false);
         });
         mThread.start();

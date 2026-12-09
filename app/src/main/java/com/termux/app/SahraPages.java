@@ -576,7 +576,7 @@ public class SahraPages {
                 TextView t = text((on ? "✓ " : "") + k[1] + " yedek", 15, SahraTheme.TEXT);
                 t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 card.addView(t);
-                card.addView(muted("Son " + k[3] + " yedek tutulur, eskileri silinir", 12));
+                card.addView(muted(SahraBackup.when(mActivity, key) + " · son " + k[2] + " yedek tutulur", 12));
                 card.setOnClickListener(x -> {
                     if (!SahraBackup.autoOn(mActivity, key) && SahraBackup.treeName(mActivity).isEmpty()) {
                         toast("Önce yedek klasörünü seç");
@@ -589,10 +589,32 @@ public class SahraPages {
                 lp.setMargins(dp(2), dp(4), dp(2), dp(4));
                 auto.addView(card, lp);
             }
+            auto.addView(wideBtn("Saat: " + SahraBackup.timeText(mActivity) + " (değiştir)", false, () ->
+                new android.app.TimePickerDialog(mActivity, (v, h, m) -> {
+                    SahraBackup.setTime(mActivity, h, m);
+                    draw[0].run();
+                }, SahraBackup.hour(mActivity), SahraBackup.minute(mActivity), true).show()));
+            auto.addView(wideBtn("Haftalık gün: " + SahraBackup.DAYS[SahraBackup.weekday(mActivity) - 1] + " (değiştir)", false, () ->
+                new android.app.AlertDialog.Builder(mActivity).setTitle("Haftalık yedek günü")
+                    .setSingleChoiceItems(SahraBackup.DAYS, SahraBackup.weekday(mActivity) - 1, (d, which) -> {
+                        SahraBackup.setWeekday(mActivity, which + 1);
+                        d.dismiss();
+                        draw[0].run();
+                    }).show()));
+            final String[] md = new String[28];
+            for (int i = 0; i < 28; i++) md[i] = (i + 1) + ". gün";
+            auto.addView(wideBtn("Aylık gün: ayın " + SahraBackup.monthDay(mActivity) + ". günü (değiştir)", false, () ->
+                new android.app.AlertDialog.Builder(mActivity).setTitle("Aylık yedek günü")
+                    .setSingleChoiceItems(md, SahraBackup.monthDay(mActivity) - 1, (d, which) -> {
+                        SahraBackup.setMonthDay(mActivity, which + 1);
+                        d.dismiss();
+                        draw[0].run();
+                    }).show()));
+            auto.addView(wideBtn("Şimdi seçili klasöre yedekle", false, () -> SahraBackup.runNow(mActivity)));
             auto.addView(muted(SahraBackup.lastStatus(mActivity), 12), matchWrap(0, dp(6), 0, 0));
         };
         draw[0].run();
-        col.addView(muted("Yedeğe ana dizinindeki her şey girer; ~/.cache, ~/.npm ve ~/storage hariç tutulur (bunlar yeniden oluşur). Otomatik yedek günde birkaç kez kontrol edilir; zamanı gelmiş olan alınır. Telefon kapalıysa ya da pil tasarrufu işi geciktirirse, uygulamayı açtığında da kontrol edilir. Geri yükleme aynı adlı dosyaların üstüne yazar; eski Termux yedekleri (home/ klasörlü .tar.gz) de geri yüklenir.", 12), matchWrap(0, dp(10), 0, 0));
+        col.addView(muted("Yedeğe ana dizinindeki her şey girer; ~/.cache, ~/.npm ve ~/storage hariç tutulur (bunlar yeniden oluşur). Otomatik yedek seçtiğin saatte alınır (Android pil tasarrufu nedeniyle birkaç dakika geç kalabilir). Telefon o saatte kapalıysa, açılıp uygulama başladığında kaçan yedek alınır. Geri yükleme aynı adlı dosyaların üstüne yazar; eski Termux yedekleri (home/ klasörlü .tar.gz) de geri yüklenir.", 12), matchWrap(0, dp(10), 0, 0));
         SahraDialog.sheet(mActivity, "Yedekle / Geri yükle", col);
     }
 
