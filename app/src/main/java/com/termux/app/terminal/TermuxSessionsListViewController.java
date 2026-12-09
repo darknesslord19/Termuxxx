@@ -57,25 +57,36 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
             return sessionRowView;
         }
 
-        boolean shouldEnableDarkTheme = ThemeUtils.shouldEnableDarkTheme(mActivity, NightMode.getAppNightMode().getName());
+        sessionTitleView.setBackground(com.termux.app.SahraTheme.sessionBackground(mActivity));
 
-        if (shouldEnableDarkTheme) {
-            sessionTitleView.setBackground(
-                ContextCompat.getDrawable(mActivity, R.drawable.session_background_black_selected)
-            );
-        }
+        sessionTitleView.setOnClickListener(v -> onItemClick(null, null, position, position));
+        sessionTitleView.setOnLongClickListener(v -> onItemLongClick(null, null, position, position));
+
+        android.widget.ImageView closeView = sessionRowView.findViewById(R.id.session_close);
+        closeView.setColorFilter(com.termux.app.SahraTheme.MUTED);
+        closeView.setOnClickListener(v -> {
+            if (sessionAtRow.isRunning()) {
+                com.termux.app.SahraDialog.confirm(mActivity, "Oturum kapatılsın mı?",
+                    "Bu oturumda çalışan işlemler durur.", "Kapat", sessionAtRow::finishIfRunning);
+            } else {
+                mActivity.getTermuxTerminalSessionClient().removeFinishedSession(sessionAtRow);
+            }
+        });
+
+        float d = mActivity.getResources().getDisplayMetrics().density;
+        sessionTitleView.setPadding(Math.round(30 * d), Math.round(14 * d), Math.round(30 * d), Math.round(14 * d));
 
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
 
-        String numberPart = "[" + (position + 1) + "] ";
-        String sessionNamePart = (TextUtils.isEmpty(name) ? "" : name);
-        String sessionTitlePart = (TextUtils.isEmpty(sessionTitle) ? "" : ((sessionNamePart.isEmpty() ? "" : "\n") + sessionTitle));
-
-        String fullSessionTitle = numberPart + sessionNamePart + sessionTitlePart;
+        String namePart = TextUtils.isEmpty(name) ? ("Oturum " + (position + 1)) : name;
+        String subPart = !TextUtils.isEmpty(sessionTitle) ? sessionTitle
+            : (sessionAtRow.isRunning() ? "çalışıyor" : "bitti");
+        String fullSessionTitle = namePart + "\n" + subPart;
         SpannableString fullSessionTitleStyled = new SpannableString(fullSessionTitle);
-        fullSessionTitleStyled.setSpan(boldSpan, 0, numberPart.length() + sessionNamePart.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        fullSessionTitleStyled.setSpan(italicSpan, numberPart.length() + sessionNamePart.length(), fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        fullSessionTitleStyled.setSpan(boldSpan, 0, namePart.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        fullSessionTitleStyled.setSpan(new android.text.style.RelativeSizeSpan(0.82f), namePart.length() + 1, fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        fullSessionTitleStyled.setSpan(new android.text.style.ForegroundColorSpan(com.termux.app.SahraTheme.MUTED), namePart.length() + 1, fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         sessionTitleView.setText(fullSessionTitleStyled);
 
@@ -86,7 +97,7 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         } else {
             sessionTitleView.setPaintFlags(sessionTitleView.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         }
-        int defaultColor = shouldEnableDarkTheme ? Color.WHITE : Color.BLACK;
+        int defaultColor = com.termux.app.SahraTheme.TEXT;
         int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : Color.RED;
         sessionTitleView.setTextColor(color);
         return sessionRowView;

@@ -105,6 +105,9 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     /** If the user has executed the {@link TERMUX_SERVICE#ACTION_STOP_SERVICE} intent. */
     boolean mWantsToStop = false;
 
+    /** When the service was created, for the uptime counter in the notification. */
+    private final long mStartTime = System.currentTimeMillis();
+
     private static final String LOG_TAG = "TermuxService";
 
     @Override
@@ -787,17 +790,17 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         PendingIntent contentIntent = PendingIntent.getActivity(this, 0, notificationIntent, 0);
 
 
-        // Set notification text
+        // Set notification text (Sahra "server card")
         int sessionCount = getTermuxSessionsSize();
         int taskCount = mShellManager.mTermuxTasks.size();
-        String notificationText = sessionCount + " session" + (sessionCount == 1 ? "" : "s");
-        if (taskCount > 0) {
-            notificationText += ", " + taskCount + " task" + (taskCount == 1 ? "" : "s");
-        }
-
         final boolean wakeLockHeld = mWakeLock != null;
-        if (wakeLockHeld) notificationText += " (wake lock held)";
 
+        String title = wakeLockHeld ? "Sahra çalışıyor" : "Sahra";
+        String notificationText = sessionCount + " oturum" + (taskCount > 0 ? " · " + taskCount + " görev" : "")
+            + (wakeLockHeld ? " · uyanık" : "");
+        String big = "●  " + sessionCount + " oturum açık" + (taskCount > 0 ? ", " + taskCount + " görev çalışıyor" : "") + "\n"
+            + (wakeLockHeld ? "●  Uyanık tutuluyor, arka plan işleri durmaz"
+            : "●  Uyanık tutma kapalı, sistem uygulamayı uyutabilir");
 
         // Set notification priority
         // If holding a wake or wifi lock consider the notification of high priority since it's using power,
@@ -808,34 +811,41 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         // Build the notification
         Notification.Builder builder =  NotificationUtils.geNotificationBuilder(this,
             TermuxConstants.TERMUX_APP_NOTIFICATION_CHANNEL_ID, priority,
-            TermuxConstants.TERMUX_APP_NAME, notificationText, null,
+            title, notificationText, big,
             contentIntent, null, NotificationUtils.NOTIFICATION_MODE_SILENT);
         if (builder == null)  return null;
 
-        // No need to show a timestamp:
-        builder.setShowWhen(false);
+        // Uptime counter in the header
+        builder.setShowWhen(true);
+        builder.setWhen(mStartTime);
+        builder.setUsesChronometer(true);
+        builder.setSubText(wakeLockHeld ? "Sunucu modu" : "Sahra");
 
         // Set notification icon
         builder.setSmallIcon(R.drawable.ic_service_notification);
 
-        // Set background color for small notification icon
-        builder.setColor(0xFF607D8B);
+        // Dark card in the theme's colour (background of the whole notification)
+        int dark = SahraTheme.get(this).bottom;
+        builder.setColor(dark);
+        if (Build.VERSION.SDK_INT >= 26) builder.setColorized(true);
 
         // TermuxSessions are always ongoing
         builder.setOngoing(true);
 
 
-        // Set Exit button action
+        // Buttons: Exit, Wakelock toggle, New session
         Intent exitIntent = new Intent(this, TermuxService.class).setAction(TERMUX_SERVICE.ACTION_STOP_SERVICE);
-        builder.addAction(android.R.drawable.ic_delete, res.getString(R.string.notification_action_exit), PendingIntent.getService(this, 0, exitIntent, 0));
+        builder.addAction(android.R.drawable.ic_delete, "Kapat", PendingIntent.getService(this, 0, exitIntent, 0));
 
-
-        // Set Wakelock button actions
         String newWakeAction = wakeLockHeld ? TERMUX_SERVICE.ACTION_WAKE_UNLOCK : TERMUX_SERVICE.ACTION_WAKE_LOCK;
         Intent toggleWakeLockIntent = new Intent(this, TermuxService.class).setAction(newWakeAction);
-        String actionTitle = res.getString(wakeLockHeld ? R.string.notification_action_wake_unlock : R.string.notification_action_wake_lock);
+        String actionTitle = wakeLockHeld ? "Uyanıklığı bırak" : "Uyanık tut";
         int actionIcon = wakeLockHeld ? android.R.drawable.ic_lock_idle_lock : android.R.drawable.ic_lock_lock;
-        builder.addAction(actionIcon, actionTitle, PendingIntent.getService(this, 0, toggleWakeLockIntent, 0));
+        builder.addAction(actionIcon, actionTitle, PendingIntent.getService(this, 1, toggleWakeLockIntent, 0));
+
+        Intent newSessionIntent = new Intent(this, TermuxService.class).setAction(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE);
+        newSessionIntent.putExtra(TERMUX_SERVICE.EXTRA_WORKDIR, TermuxConstants.TERMUX_HOME_DIR_PATH);
+        builder.addAction(android.R.drawable.ic_input_add, "Yeni oturum", PendingIntent.getService(this, 2, newSessionIntent, 0));
 
 
         return builder.build();

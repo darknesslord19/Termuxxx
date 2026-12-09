@@ -344,10 +344,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     public void renameSession(final TerminalSession sessionToRename) {
         if (sessionToRename == null) return;
 
-        TextInputDialogUtils.textInput(mActivity, R.string.title_rename_session, sessionToRename.mSessionName, R.string.action_rename_session_confirm, text -> {
+        com.termux.app.SahraDialog.input(mActivity, "Oturum adı", sessionToRename.mSessionName, "Kaydet", text -> {
             renameSession(sessionToRename, text);
             termuxSessionListNotifyUpdated();
-        }, -1, null, -1, null, null);
+        });
     }
 
     private void renameSession(TerminalSession sessionToRename, String text) {
@@ -503,6 +503,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 }
             }
 
+            com.termux.app.SahraTermColors.override(mActivity, props);
             TerminalColors.COLOR_SCHEME.updateWith(props);
             TerminalSession session = mActivity.getCurrentSession();
             if (session != null && session.getEmulator() != null) {
@@ -510,7 +511,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             }
             updateBackgroundColor();
 
-            final Typeface newTypeface = (fontFile.exists() && fontFile.length() > 0) ? Typeface.createFromFile(fontFile) : Typeface.MONOSPACE;
+            Typeface fallback = (fontFile.exists() && fontFile.length() > 0) ? Typeface.createFromFile(fontFile) : Typeface.MONOSPACE;
+            final Typeface newTypeface = com.termux.app.SahraFonts.forArea(mActivity, com.termux.app.SahraFonts.AREA_TERM, fallback);
             mActivity.getTerminalView().setTypeface(newTypeface);
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Error in checkForFontAndColors()", e);

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sahra hakkında ekranı önizlemesi</title>
+<meta name="claude:search" content="Sahra terminal uygulamasının Hakkında ekranı için tasarım önizlemesi. Paslı metal dokulu koyu zemin, yuvarlak kuru kafa amblemi, Darknes Lord başlığı, yazılım geliştirme hizmetleri ve Telegram bağlantısı. Mobil sayfa.">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--rust:#b8734a;--steel:#c9c3bb;--ink:#0d0b0a;--edge:rgba(184,115,74,.38)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0807;color:#e8e2d9;font-family:'Inter',system-ui,sans-serif;display:flex;justify-content:center}
+.screen{position:relative;width:100%;max-width:460px;min-height:100vh;background:#0a0807 url(bg.jpg) center top/cover fixed;overflow:hidden}
+.screen::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,5,.45) 0,rgba(8,6,5,.82) 300px,rgba(8,6,5,.92) 100%);pointer-events:none}
+.in{position:relative;padding:22px 20px 40px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.back{width:42px;height:42px;border-radius:14px;border:1px solid var(--edge);background:rgba(20,15,12,.7);display:grid;place-items:center;color:var(--steel);font-size:20px}
+.bar b{font-family:Cinzel,serif;letter-spacing:3px;font-size:15px;color:var(--steel)}
+.hero{text-align:center;padding:18px 0 8px}
+.logo{width:196px;height:196px;border-radius:50%;margin:0 auto;display:block;box-shadow:0 0 0 2px rgba(201,195,187,.25),0 0 60px rgba(184,115,74,.45),0 22px 50px rgba(0,0,0,.7)}
+h1{font-family:Cinzel,serif;font-weight:800;font-size:40px;letter-spacing:5px;margin-top:22px;line-height:1.05;background:linear-gradient(180deg,#f2ede6 0,#bdb6ac 45%,#8a5a3a 100%);-webkit-background-clip:text;color:transparent;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.sub{margin-top:8px;font-size:12px;letter-spacing:4px;color:var(--rust);font-weight:600}
+.line{height:1px;margin:20px auto;width:70%;background:linear-gradient(90deg,transparent,var(--rust),transparent)}
+.lead{font-size:15px;line-height:1.6;color:#d6cfc5;text-align:center}
+.cta{display:flex;gap:10px;margin:20px 0 6px}
+.btn{flex:1;text-align:center;text-decoration:none;padding:15px 10px;border-radius:16px;font-weight:600;font-size:15px;letter-spacing:.3px}
+.btn.p{background:linear-gradient(180deg,#d08a5c,#8d5232);color:#150d08;border:1px solid #e0a375;box-shadow:0 8px 24px rgba(184,115,74,.35)}
+.btn.s{background:rgba(20,15,12,.75);color:var(--steel);border:1px solid var(--edge)}
+h2{font-family:Cinzel,serif;font-size:19px;letter-spacing:3px;margin:30px 0 14px;color:var(--steel)}
+h2::after{content:"";display:block;width:46px;height:2px;background:var(--rust);margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{position:relative;padding:16px 14px 14px;border-radius:18px;border:1px solid var(--edge);background:linear-gradient(160deg,rgba(40,31,26,.88),rgba(14,11,9,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.card::before,.card::after{content:"";position:absolute;top:9px;width:5px;height:5px;border-radius:50%;background:#6b5846;box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
+.card::before{left:9px}.card::after{right:9px}
+.card .ic{margin:6px 0 8px;display:block;width:26px;height:26px}.card .ic svg{width:100%;height:100%;fill:none;stroke:#e9e2d8;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.card b{display:block;font-size:14.5px;margin-bottom:5px}.card p{font-size:12.5px;line-height:1.5;color:#bdb4a8}
+.wide{grid-column:1/3}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:12px;padding:14px;border-radius:16px;border:1px solid var(--edge);background:rgba(18,14,11,.82)}
+.row i{flex:none;width:34px;height:34px;border-radius:10px;background:linear-gradient(160deg,#6a4630,#2a1d15);display:grid;place-items:center;font-style:normal;font-size:17px}
+.row b{display:block;font-size:14px}.row span{font-size:12.5px;color:#bdb4a8;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{padding:8px 14px;border-radius:999px;border:1px solid var(--edge);background:rgba(20,15,12,.7);font-size:12.5px;color:var(--steel)}
+.tg{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;padding:18px;border-radius:20px;border:1px solid #e0a375;background:linear-gradient(135deg,rgba(120,70,40,.55),rgba(20,14,10,.9));box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tg .pl{flex:none;width:50px;height:50px;border-radius:50%;background:#2aa3e0;display:grid;place-items:center}
+.tg .pl svg{width:26px;height:26px;fill:#fff}
+.tg b{display:block;font-size:16px}.tg span{font-size:13px;color:#d0c6b8}
+.ft{margin-top:26px;text-align:center;font-size:11.5px;color:#8b8277;line-height:1.7;letter-spacing:.5px}
+.ft b{color:var(--steel);font-family:Cinzel,serif;letter-spacing:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="screen"><div class="in">
+
+<div class="bar"><a class="back" href="sahra://close" style="text-decoration:none">←</a><b>HAKKINDA</b></div>
+
+<div class="hero">
+ <img class="logo" src="logo.png" alt="Darknes Lord amblemi">
+ <h1>DARKNES<br>LORD</h1>
+ <div class="sub">YAZILIM · TASARIM · ÖZEL SÜRÜM</div>
+</div>
+
+<div class="line"></div>
+<p class="lead">Fikrinden yayına, yazılımın her adımını tek elden üretiyorum. Hızlı, güvenli ve gösterişli: Android uygulamaları, otomasyon araçları ve sana özel premium sürümler.</p>
+
+<div class="cta">
+ <a class="btn p" href="https://t.me/darknes_lord">Telegram'dan yaz</a>
+ <a class="btn s" href="https://t.me/darknes_lord">Kanala katıl</a>
+</div>
+
+<h2>HİZMETLER</h2>
+<div class="grid">
+ <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/><path d="m8 9 2 2-2 2M12 13h3"/></svg></span><b>Yazılım geliştirme</b><p>Python, Java, JavaScript ve shell ile sıfırdan uygulama ve araç yazımı.</p></div>
+ <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><b>Android uygulama</b><p>Kotlin ve Java ile modern, hızlı ve şık mobil uygulamalar.</p></div>
+ <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></span><b>Premium mod ve özel sürüm</b><p>Mevcut yazılımına özel arayüz, tema ve ek özellik; ürününün premium sürümü.</p></div>
+ <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v1.5M15 13v1.5M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r="1"/></svg></span><b>Yapay zekâ entegrasyonu</b><p>Sohbet asistanı, sesli okuma ve dosya analizi gibi akıllı özellikler.</p></div>
+ <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2-.5-1.200.2-2.500 1.600-2.500H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10.500" cy="7" r="1"/><circle cx="15.500" cy="8" r="1"/></svg></span><b>Arayüz ve tema tasarımı</b><p>Marka renklerine uyumlu, tutarlı ve profesyonel görünüm.</p></div>
+ <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 10v4h3l8 4V6L6 10zM18 9.500a4 4 0 0 1 0 5M7 14l1.500 6h2.500L10 15.500"/></svg></span><b>Reklam ve tanıtım</b><p>Ürününü anlatan afiş, kampanya görseli ve tanıtım sayfaları.</p></div>
+ <div class="card wide"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 0 0-5 5L3 18l3 3 6.500-6.500a4 4 0 0 0 5-5l-2.500 2.500-2.500-.5-.5-2.500z"/></svg></span><b>Otomasyon, bot ve sunucu işleri</b><p>Telegram botları, sunucu kurulumları, yedekleme ve zamanlanmış görevler. İşini senin yerine kendi kendine yapan sistemler.</p></div>
+</div>
+
+<h2>SAHRA</h2>
+<div class="list">
+ <div class="row"><i>✦</i><div><b>Cebindeki yapay zekâlı terminal</b><span>Termux tabanlı, Türkçe, 47 tema, 13 komut satırı stili ve sesli okuma.</span></div></div>
+ <div class="row"><i>🔒</i><div><b>Verin güvende</b><span>Yedekle / geri yükle ve zamanlanmış otomatik yedek.</span></div></div>
+ <div class="row"><i>⚡</i><div><b>Sürekli gelişiyor</b><span>Yeni özellikler ve düzeltmeler düzenli olarak eklenir.</span></div></div>
+</div>
+
+<h2>TEKNOLOJİLER</h2>
+<div class="tags"><span>Python</span><span>Java</span><span>Kotlin</span><span>JavaScript</span><span>Bash</span><span>Android</span><span>Termux</span><span>Git</span><span>Telegram Bot</span><span>REST API</span></div>
+
+<h2>İLETİŞİM</h2>
+<a class="tg" href="https://t.me/darknes_lord">
+ <div class="pl"><svg viewBox="0 0 24 24"><path d="M21.9 4.1 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6.1 13.5l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.6 3c.9-.3 1.700.2 1.300 1.100z"/></svg></div>
+ <div><b>t.me/darknes_lord</b><span>Proje, fiyat ve iş birliği için mesaj at</span></div>
+</a>
+
+<div class="ft"><b>DARKNES LORD</b><br>Sahra · Termux tabanlı özel sürüm<br>© 2026 Tüm hakları saklıdır</div>
+
+</div></div>
+</body></html>

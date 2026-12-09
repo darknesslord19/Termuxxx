@@ -35,6 +35,8 @@ public final class HelpActivity extends AppCompatActivity {
         mWebView = new WebView(this);
         WebSettings settings = mWebView.getSettings();
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
         setContentView(progressLayout);
         mWebView.clearCache(true);
 
@@ -62,6 +64,14 @@ public final class HelpActivity extends AppCompatActivity {
                 setContentView(mWebView);
             }
         });
+        com.termux.app.SahraTheme.styleScreen(this);
+        androidx.appcompat.app.ActionBar bar = getSupportActionBar();
+        if (bar != null) {
+            bar.setTitle("Yardım");
+            bar.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(com.termux.app.SahraTheme.get(this).top));
+        }
+        progressLayout.setBackgroundColor(com.termux.app.SahraTheme.get(this).bottom);
+        mWebView.setBackgroundColor(com.termux.app.SahraTheme.get(this).bottom);
         mWebView.loadUrl(TermuxConstants.TERMUX_WIKI_URL);
     }
 
