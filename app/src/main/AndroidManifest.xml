@@ -197,6 +197,11 @@
 
 
         <service
+            android:name=".app.SahraBackupJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
+        <service
             android:name=".app.TermuxService"
             android:exported="false" />
 

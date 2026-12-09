@@ -552,12 +552,47 @@ public class SahraPages {
 
     /** Drawer to back up and restore the home folder at a location the user picks. */
     private void showBackupSheet() {
-        LinearLayout col = new LinearLayout(mActivity);
+        final LinearLayout col = new LinearLayout(mActivity);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(muted("Projelerin ve ayarların Termux ana dizininde durur; uygulama silinince onlar da silinir. Yedeği telefon belleğinde ya da bulut klasöründe istediğin yere kaydet, uygulama silinse bile kalır.", 13), matchWrap(0, 0, 0, dp(10)));
         col.addView(wideBtn("Yedekle (yer seç)", true, () -> SahraBackup.pickSave(mActivity)));
         col.addView(wideBtn("Geri yükle (dosya seç)", false, () -> SahraBackup.pickOpen(mActivity)));
-        col.addView(muted("Yedeğe ana dizinindeki her şey girer; ~/.cache, ~/.npm ve ~/storage hariç tutulur (bunlar yeniden oluşur). Geri yükleme aynı adlı dosyaların üstüne yazar. Eski Termux yedeklerin (home/ klasörlü .tar.gz) de geri yüklenir.", 12), matchWrap(0, dp(10), 0, 0));
+        col.addView(label("Otomatik yedek"));
+        final LinearLayout auto = new LinearLayout(mActivity);
+        auto.setOrientation(LinearLayout.VERTICAL);
+        col.addView(auto);
+        final Runnable[] draw = new Runnable[1];
+        draw[0] = () -> {
+            auto.removeAllViews();
+            String folder = SahraBackup.treeName(mActivity);
+            auto.addView(wideBtn(folder.isEmpty() ? "Yedek klasörünü seç" : "Klasör: " + folder + " (değiştir)", folder.isEmpty(), () -> SahraBackup.pickFolder(mActivity)));
+            for (final Object[] k : SahraBackup.KINDS) {
+                final String key = (String) k[0];
+                boolean on = SahraBackup.autoOn(mActivity, key);
+                LinearLayout card = new LinearLayout(mActivity);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(16), dp(10), dp(16), dp(10));
+                card.setBackground(on ? SahraTheme.accent(mActivity, 14) : SahraTheme.shape(mActivity, pal().surface, pal().border, 14));
+                TextView t = text((on ? "✓ " : "") + k[1] + " yedek", 15, SahraTheme.TEXT);
+                t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                card.addView(t);
+                card.addView(muted("Son " + k[3] + " yedek tutulur, eskileri silinir", 12));
+                card.setOnClickListener(x -> {
+                    if (!SahraBackup.autoOn(mActivity, key) && SahraBackup.treeName(mActivity).isEmpty()) {
+                        toast("Önce yedek klasörünü seç");
+                        return;
+                    }
+                    SahraBackup.setAuto(mActivity, key, !SahraBackup.autoOn(mActivity, key));
+                    draw[0].run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+                auto.addView(card, lp);
+            }
+            auto.addView(muted(SahraBackup.lastStatus(mActivity), 12), matchWrap(0, dp(6), 0, 0));
+        };
+        draw[0].run();
+        col.addView(muted("Yedeğe ana dizinindeki her şey girer; ~/.cache, ~/.npm ve ~/storage hariç tutulur (bunlar yeniden oluşur). Otomatik yedek günde birkaç kez kontrol edilir; zamanı gelmiş olan alınır. Telefon kapalıysa ya da pil tasarrufu işi geciktirirse, uygulamayı açtığında da kontrol edilir. Geri yükleme aynı adlı dosyaların üstüne yazar; eski Termux yedekleri (home/ klasörlü .tar.gz) de geri yüklenir.", 12), matchWrap(0, dp(10), 0, 0));
         SahraDialog.sheet(mActivity, "Yedekle / Geri yükle", col);
     }
 

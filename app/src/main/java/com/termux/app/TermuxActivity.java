@@ -233,6 +233,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mSahraUi = new SahraUi(this);
         mSahraUi.init();
+        SahraBackup.checkOnLaunch(this);
+        SahraBackup.reschedule(this);
 
         View content = findViewById(android.R.id.content);
         content.setOnApplyWindowInsetsListener((v, insets) -> {
