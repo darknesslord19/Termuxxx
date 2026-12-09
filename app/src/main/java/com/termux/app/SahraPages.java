@@ -549,6 +549,18 @@ public class SahraPages {
     }
 
 
+
+    /** Drawer to back up and restore the home folder at a location the user picks. */
+    private void showBackupSheet() {
+        LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(muted("Projelerin ve ayarların Termux ana dizininde durur; uygulama silinince onlar da silinir. Yedeği telefon belleğinde ya da bulut klasöründe istediğin yere kaydet, uygulama silinse bile kalır.", 13), matchWrap(0, 0, 0, dp(10)));
+        col.addView(wideBtn("Yedekle (yer seç)", true, () -> SahraBackup.pickSave(mActivity)));
+        col.addView(wideBtn("Geri yükle (dosya seç)", false, () -> SahraBackup.pickOpen(mActivity)));
+        col.addView(muted("Yedeğe ana dizinindeki her şey girer; ~/.cache, ~/.npm ve ~/storage hariç tutulur (bunlar yeniden oluşur). Geri yükleme aynı adlı dosyaların üstüne yazar. Eski Termux yedeklerin (home/ klasörlü .tar.gz) de geri yüklenir.", 12), matchWrap(0, dp(10), 0, 0));
+        SahraDialog.sheet(mActivity, "Yedekle / Geri yükle", col);
+    }
+
     /** Drawer to pick the shell prompt style, with a live coloured preview. */
     private void showPromptSheet() {
         final LinearLayout col = new LinearLayout(mActivity);
@@ -1002,6 +1014,7 @@ public class SahraPages {
 
         list.addView(label("Projeler"));
         list.addView(item("Projeler", "Termux'taki projelerin listesi", "Aç", this::showProjects));
+        list.addView(item("Yedekle / Geri yükle", "Ana dizinini seçtiğin yere .tar.gz olarak kaydet", "Aç", this::showBackupSheet));
 
         list.addView(label("Yapay zekâ"));
         list.addView(item("Bağlantılar", "API anahtarları, CLI araçları ve MCP sunucuları", "Aç", this::showConnections));
