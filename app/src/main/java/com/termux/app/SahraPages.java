@@ -1090,6 +1090,9 @@ public class SahraPages {
         } catch (Exception ignored) {
         }
         list.addView(item("Sahra", "Termux tabanlı arayüz · sürüm " + v + "\nAnahtarlar bu cihazda düz metin olarak saklanır.", null, null));
+
+        list.addView(label("Geliştirici"));
+        list.addView(item("Darknes Lord", "Yazılım · tasarım · özel sürüm · Telegram", "Aç", () -> SahraAbout.show(mActivity)));
     }
 
     // ---------------------------------------------------------------- API
